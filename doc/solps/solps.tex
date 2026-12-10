@@ -7,7 +7,7 @@
 % whole page) to absorb any real shortfall like \raggedbottom would, but
 % avoids tripping longtable's \vsplit "Infinite glue shrinkage found in box
 % being split" warning -- and, unlike \flushbottom (no bottom slack at all),
-% doesn't force every page to fill exactly, so it avoids the "Underfull
+% does not force every page to fill exactly, so it avoids the "Underfull
 % \vbox (badness 10000) ... \output is active" warnings \flushbottom caused.
 \def\@textbottom{\vskip \z@ \@plus \textheight\relax}
 \makeatother
@@ -134,7 +134,8 @@ This is the combined work of many authors. Started by D.P.~Coster, it includes c
 \item S.~Voskoboynikov, E.~Kaveeva, and I.~Senichenkov, for the \SOLPSITER model equations (Appendix~\ref{cha:equations}) and output quantities information (Appendix~\ref{cha:b2wdat_iout_4})
 \item S.~Makarov, for the Zhdanov-Grad closure description
 \item S.~Carli, for the Algorithmic Differentiation chapters (Chapter~\ref{cha:ad_optim} and Appendix~\ref{cha:ad_expert})
-\item W.~Van~Uytven, for updates regarding the switch to the unstructured grid format and additional documentation on the advanced fluid neutral models.
+\item W.~Van~Uytven, for updates regarding the switch to the unstructured grid format and additional documentation on the advanced fluid neutral models
+\item A.~Zito for extensions of the netCDF tracing files capabilities (see Appendices~\ref{cha:b2movies} and \ref{cha:b2chords}).
 \end{itemize}
 All errors, omissions {\it etc.} should be e-mailed to {\tt Xavier.Bonnin@iter.org}.
 
@@ -161,6 +162,8 @@ documentation files, \ref{cha:b2physics} describes the physics in {\tt B2.5},
 \ref{cha:equations} gives the full model equations used in {\tt B2.5},
 \ref{cha:Mladen} gives details about some {\tt B2.5} boundary conditions,
 \ref{cha:b2time} information about the quantities stored in {\tt b2time.nc},
+\ref{cha:b2movies} information about the quantities stored in {\tt b2movies.nc} and {\tt eirenemovies.nc},
+\ref{cha:b2chords} information about the quantities stored in {\tt b2chords.nc} and {\tt eirenechords.nc},
 \ref{cha:b2tallies} information about the quantities stored in {\tt b2tallies.nc},
 \ref{cha:b2wdat_iout_4} information about the quantities that can be output using {\tt b2wdat\_iout},
 \ref{cha:regions} gives the region definitions used in the code,
@@ -218,7 +221,7 @@ and an excellent review of \SOLPSfour can be found in:
 Martine_Baelmans_-_Juelich_Report_1994.pdf .
 \end{verbatim}
 
-When referring to \SOLPSITER in scientific papers, please use \cite{WiesenPSI2014,BONNINPET15} and references therein. You will also find these references in the {\tt \$\{SOLPSTOP\}/doc} directory. For work involving {\tt Eirene}, also quote reference \cite{Reiter2005}.
+When referring to the open-source \SOLPSITER distribution in scientific papers, please use \cite{BONNIN2026}. For older code versions, cite \cite{WiesenPSI2014,BONNINPET15} and references therein. You will also find these references in the {\tt \$\{SOLPSTOP\}/doc} directory. For work involving {\tt Eirene}, also quote reference \cite{Reiter2005}.
 
 Several of the {\bf SOLPS4.2} features are detailed in {\tt Kotov\_SOLPS42\_Report.pdf}.
 
@@ -341,7 +344,7 @@ To best use the \SOLPSITER code suite, the user will need, locally installed:
 \item[NCAR] plotting library (available from \href{https://www.ncl.ucar.edu/Download/}{https://www.ncl.ucar.edu/Download/})
 \item[GR] plotting library (optional, developed at FZ-J{\"u}lich, available as an open-source package at \href{https://github.com/iterorganization/GR-Software}{https://github.com/iterorganization/GR-Software})
 \item[GKS] graphical kernel library (available from \href{http://ngwww.ucar.edu}{http://ngwww.ucar.edu})
-\item[HDF5] data storage library (available from \href{http://support.hdfgroup.org/HDF5/}{http://support.hdfgroup.org/HDF5/})
+\item[HDF5] data storage library (available from \href{http://support.hdfgroup.org/HDF5/}{http://support.hdfgroup.org/HDF5/}). {\bf Note:} Do not use HDF5 version 1.14.3 as it contains a bug that will conflict with NetCDF file usage.
 \item[JSON] data storage library (Fortran version, available from \href{https://jacobwilliams.github.io/json-fortran/}{https://jacobwilliams.github.io/json-fortran/})
 \item[NetCDF]\index{netcdf} storage/archival library (optional) (available from \href{http://www.unidata.ucar.edu/netcdf/}{http://www.unidata.ucar.edu/netcdf/}) (\SOLPSITER needs at least version 4)
 \item[MSCL] utility library (available as an open-source package at \href{https://github.com/iterorganization/MSCL}{https://github.com/iterorganization/MSCL})
@@ -785,6 +788,7 @@ There is a dedicated directory {\tt \$\{SOLPSTOP\}/runs/examples} which contains
 \begin{sloppypar}
 The cases stored for retrieval include:
 \begin{description}
+  \item[test\_slab\_ortho\_standalone] A trapezoidal slab test case for {\tt B2.5} standalone
   \item[AUG\_16151\_SN\_WG] ASDEX-Upgrade D-only benchmark cases, for a single-null (SN) topology
   \item[AUG\_17151\_DDN\_WG] ASDEX-Upgrade D-only benchmark cases, for a disconnected double-null (DDN) topology
   \item[COMPASS\_16515\_1150ms\_D\_AFN] an unstructured, coarse grid, pure D COMPASS case with drifts and Advanced Fluid Neutrals, and kinetic neutrals without drifts, with a Matlab example script to plot results in the WG code
@@ -864,6 +868,7 @@ SOLPSTOP
 |   +---Matlab_SPb
 |   +---nc2text_simple
 |   +---palettes
+|   +---PythonPostProcessing
 |   +---ITER.ifort64
 +---scripts.local
 +---modules
@@ -1193,7 +1198,8 @@ advanced fluid neutral (AFN) models.
 Because some of these files can be very large, they are not stored on the
 GitHub repository but rather as a public-access Zenodo record, and the
 {\tt Makefile} automatically fetches them at first installation using the
-{\tt retrieve\_fnn\_datasets} script.
+{\tt retrieve\_fnn\_datasets} script. This requires the node on which the
+compilation takes place to have an open Internet connection.
 
 \newpage
 \subsection{modules/Eirene}
@@ -1618,6 +1624,7 @@ rm GNUPLOT_COUNT gnuplot.*data
   If the file {\tt GNUPLOT\_COUNT} exists, then an internal counter {\tt GNUPLOT\_COUNT} is set by reading the number from the file; incremented; and then saved to the file; instead of using {\tt gnuplot.data} for the data, the file {\tt gnuplot.\$\{GNUPLOT\_COUNT\}.data} is used and the commands for plotting are concatenated to {\tt gnuplot.cmd} allowing for multiple pages of plots.
   \item[plot\_cps \#1]\index{plot\_cps} Copies {\tt gnuplot.cmd} to {\tt gnuplot\_cps.cmd}, modifying it so that colour plotting occurs to \#1 or by default {\tt out.ps}; executes {\tt gnuplot} on new file. The location of these files can be modified by use of the {\tt GNUPLOT\_TMP} variable.
   \item[plot\_it]\index{plot\_it} Utility script used to produce complex plots.
+  \item[plot\_fcreg.py]\index{plot\_fcreg.py} Python script to plot the grid faces with non-zero {\tt fcReg} face-based region indices (see Appendix~\ref{cha:regions} for a full definition).
   \item[plot\_mesh \#1 \#2]\index{plot\_mesh} Plots the mesh specified as \#1 accompanied by the {\tt mesh.extra} file specified as \#2 as \#1.ps.
   \item[plot\_png]\index{plot\_png} produces a PNG output file instead
   \item[plot\_ps \#1]\index{plot\_ps} Copies {\tt gnuplot.cmd} to {\tt gnuplot\_ps.cmd}, modifying it so that black-and-white plotting occurs to \#1 or by default {\tt out.ps}; executes {\tt gnuplot} on new file. The location of these files can be modified by use of the {\tt GNUPLOT\_TMP} variable.
@@ -2028,6 +2035,24 @@ Contains various Matlab routines used for postprocessing run results.
 
 Contains a set of Matlab scripts to adjust meshes produced by {\tt Carre2} and stored in {\tt .geo} format. See full documentation in {\tt \$\{SOLPSTOP\}/doc/edit\_geo\_manual.pdf}.
 
+\subsection{scripts/PythonPostProcessing}
+
+The PythonPostProcessing scripts offer a lightweight toolchain to perform basic postprocessing of {\bf SOLPS-ITER} results in Python.
+The scripts allow to read in basic {\bf SOLPS-ITER} output and subsequently to create 2D colorplots, plot the separatrix, and create 1D plots along boundary surfaces and along segments such as the OMP.
+An example script {\tt example\_script.py} is provided as a starting point for new users. Functionality includes:
+
+\begin{itemize}
+\item Reading of {\tt b2fgmtry}, {\tt b2fstate}, {\tt b2fplasmf} and {\tt structure.dat}.
+\item Writing of {\tt b2fgmtry}.
+\item Plotting of 2D colorplots, the separatrix, and vessel structures.
+\item Computation of boundary flux densities.
+\item Helper functions to compute cell-segment intersections, find the separatrix flux surfaces, etc.
+\end{itemize}
+
+Note that not all functionality of the MatlabPostProcessing scripts has been translated yet. This can be done by any user when necessary. The goal is to keep the PythonPostProcessing scripts
+lightweight, easy to use, and allways up-to-date with changes in the input and output files of {\bf SOLPS-ITER}. Note also that more elaborate external postprocessing toolchains exit, but these are not officially
+supported.
+
 \newpage\section{data}
 \index{data}
 
@@ -2340,6 +2365,20 @@ Those files need to contain fields according to:
   field information that are read in from the mesh file (see Appendix~\ref{lis:b2cdci})
 \end{description}
 
+\index{Carre2}
+When reading a {\tt Carre2} grid with supplied flux surface records,
+{\tt b2ag} uses these records to set the poloidal flux $\psi$ at the
+mesh vertices. For each surface, it takes the faces listed in
+{\tt fsFc} and assigns the surface value {\tt fsPsi} to both vertices
+of every listed face. Vertices not on a listed surface retain their
+input values at this step. This makes $\psi$ constant along each listed
+flux surface before guard cells are created and the magnetic field is
+calculated from the vertex values.
+
+This assignment is performed automatically during grid preparation
+by {\tt b2ag}. It does not affect an existing {\tt b2fgmtry}
+read by {\tt b2mn}.
+
 \newpage\section{b2ah, setting up the default physics parameters}
 \index{b2fpardf}\label{sec:b2ah}\index{b2ah}\index{b2run}
 
@@ -2580,7 +2619,7 @@ if ADAS datafiles were obtained by means of the {\tt fetch\_adas\_datafiles} scr
 \begin{verbatim}
 '8902' '8902' '8902' '8902' '8902' '8902' '8902' 'w '  'jett'
 \end{verbatim}
-The syntax of the header line understands {\tt SOLPSTOP} to mean the current value of the {\tt \$SOLPSTOP} environment variable. The {\tt SOLPSTOP/modules} part of the path can be skipped and will be added automatically by the code when searching for the ADAS datasets if the path provided was not absolute. Only the file path up to but not including the {\tt adf11/} directory should be included. If a dataset is not found in the provided path, the code will revert to the one stored in the default directory {\tt \$SOLPSTOP/modules/adas} or {\tt \$SOLPSTOP/data.local/adas}. The syntax of the tungsten data line contains seven four-digit numbers, one for each process ({\tt ycd} and {\tt zcd} must point to the same calculation, so only the latter appears in the file), followed by the name of the element and the label of the bundling scheme, all within single quotes. Each of the seven numbers is made up of the first two digits being the ADAS 'year' and the second set of two digits giving the 'partition level' of the bundling scheme being used for that process. A dataset containing all ions, unbundled, has partition level {\tt 01}. A bundle of ions will have partition level {\tt 02}. A bundle of bundles will have partition level {\tt 03}, and so on. The partition level appears in the dataset filename after the element name and before the bundling scheme label.
+The syntax of the header line understands {\tt SOLPSTOP} to mean the current value of the {\tt \$SOLPSTOP} environment variable. The {\tt SOLPSTOP} or {\tt SOLPSTOP/modules} parts of the path can be skipped and will be added automatically by the code when searching for the ADAS datasets if the path provided was not absolute. Only the file path up to but not including the {\tt adf11/} directory should be included. If a dataset is not found in the provided path, the code will revert to the one stored in the default directory {\tt \$SOLPSTOP/modules/adas} or {\tt \$SOLPSTOP/data.local/adas}. The syntax of the tungsten data line contains seven four-digit numbers, one for each process ({\tt ycd} and {\tt zcd} must point to the same calculation, so only the latter appears in the file), followed by the name of the element and the label of the bundling scheme, all within single quotes. Each of the seven numbers is made up of the first two digits being the ADAS 'year' and the second set of two digits giving the 'partition level' of the bundling scheme being used for that process. A dataset containing all ions, unbundled, has partition level {\tt 01}. A bundle of ions will have partition level {\tt 02}. A bundle of bundles will have partition level {\tt 03}, and so on. The partition level appears in the dataset filename after the element name and before the bundling scheme label.
 
 The modified {\tt ratadas.filelist} file should be present in the {\tt baserun} directory from which {\tt b2ar} will be run. If this file is prepared before {\tt Uinp} is run, then the case build-up will assume that the indicated bundling scheme is to be used and create all appropriate input files accordingly. If one is introducing bundling to an existing case, then the recommended procedure is to use the {\tt b2yt} conversion program to modify all input files as needed. See the corresponding section~\ref{sec:b2yt} for the full details.
 
@@ -2802,8 +2841,7 @@ which contains
     {\tt CONPAR(,,1)} specifies the desired particle flux in $s^{-1}$.
     {\tt CONPAR(,,2)} specifies the strength of the feedback (if left zero, {\tt b2stbc\_bc\_ref} will be used).
   \item[20] constant density feedback condition,
-    {\tt CONPAR(,,1)} specifies the desired density in $m^{-3}$.
-    Not yet available for WG.
+    {\tt CONPAR(,,1)} specifies the desired density in $m^{-3}$, flux surface-averaged {\tt b2stbc\_type20\_ref} radial steps from the innermost flux tube (default {\tt 0}).
   \item[21] prescribe the value of the density and add a poloidal density variation to get a solution which is as close as possible to neoclassical theory. It is recommended to use this boundary condition together with corresponding condition on ion temperature ({\tt BCENI=24}). The total desired density is summed over all {\tt BCCON=21} core boundaries.
     {\tt CONPAR(,,1)} specifies the desired density in $m^{-3}$.
   \item[22] feedback boundary condition: given total particle flux with constant average density. The poloidal density variation is added to make the solution as close as possible to the neoclassical value derived for pure H/D/T plasma. It is recommended to use this boundary condition with corresponding boundary condition on ion temperature ({\tt BCENI=23,24}). The total desired flux is summed over all {\tt BCCON=22} core boundaries.
@@ -2812,10 +2850,9 @@ which contains
   \item[23] feedback boundary condition: given sum of integrated neutrals and main ion particle fluxes with constant average density. The poloidal density variation is added to make the solution as close as possible to the neoclassical value derived for pure H/D/T plasma. It is recommended to use this boundary condition with corresponding boundary condition on ion temperature ({\tt BCENI=23,24}). The total desired flux is summed over all {\tt BCCON=23} core boundaries.
     {\tt CONPAR(,,1)} specifies the desired particle flux in $s^{-1}$.
     {\tt CONPAR(,,2)} specifies the strength of the feedback (if left zero, {\tt b2stbc\_bc\_ref} will be used).
-  \item[24] constant density feedback scaled by density on the ring {\tt bc\_type21\_ref} away
+  \item[24] constant density feedback scaled by flux-averaged density on the ring {\tt bc\_type21\_ref} away (default {\tt 0})
     {\tt CONPAR(,,1)} specifies the desired density in $m^{-3}$.
     {\tt CONPAR(,,2)} is the strength of the feedback (if left zero, {\tt b2stbc\_bc\_ref} will be used).
-    Not yet available for WG.
   \item[25] feedback boundary condition: prescribe the average value of the density and add the poloidal density variation from neighbouring radial ring. This boundary condition is suitable for any species of a multi-species plasma (i.e. in the case when the condition used in {\tt BCCON=21} fails). It is recommended to use this boundary condition together with the corresponding condition on ion temperature ({\tt BCENI=26,27}).
     {\tt CONPAR(,,1)} specifies the desired average density in $m^{-3}$.
     {\tt CONPAR(,,2)} specifies the strength of the feedback (if left zero, {\tt b2stbc\_bc\_ref} will be used).
@@ -2869,7 +2906,6 @@ which contains
     Recommended boundary condition for use with drifts, in conjunction with {\tt BCENE/I=15} with {\tt bcene\_15\_style=1}, {\tt BCPOT=11}, and {\tt BCCON=14}.
   \item[14] condition from {\tt b2stbc\_spb} for the parallel momentum.
   \item[15] prescribe the value of the parallel velocity as a function of poloidal coordinate, scaling with $\frac{\langle B\rangle}{B}$.
-    Not yet available for WG.
   \item[16] prescribe the average value of the parallel velocity,
     {\tt MOMPAR(,,1)} specifies the parallel velocity in $m.s^{-1}$.
   \item[17] leakage option for parallel momentum, {\tt MOMPAR(,,1)} specifies
@@ -2905,7 +2941,7 @@ which contains
   \item[9] prescribe the decay length for the electron temperature,
     {\tt ENEPAR(,1)} specifies the decay length in $m$ (can also use type [19] instead).
   \item[10] should not be used for feedbacks anymore, not converted to WG code.
-  \item[11] not used
+  \item[11] equivalent to old {\tt b2stbc\_spb} treatment.
   \item[12] sheath conditions, electron energy transmission coefficient,
     {\tt ENEPAR(,1)} specifies an energy transmission factor,
     $\delta_e$ in $Q_e = \delta_e \Gamma_e T_e$.
@@ -2940,7 +2976,7 @@ which contains
   \item[23] prescribe the value of the electron temperature, with a poloidal perturbation taken from the flux tube just inside the domain.
     {\tt ENEPAR(,1)} specifies the desired electron temperature in $eV$.
     Intended only for core boundaries.
-  \item[24] Feedback on the total electron energy flux, by imposing a flux surface averaged temperature, with a poloidal perturbation taken from the flux tube just inside the domain.
+  \item[24] Feedback on the total electron energy flux, by imposing a flux surface-averaged temperature {\tt bc\_type21\_ref} radial steps from the core boundary (default {\tt 0}), with a poloidal perturbation taken from the flux tube just inside the domain.
     {\tt ENEPAR(,1)} specifies the energy flux in $W$.
     {\tt ENEPAR(,2)} specifies the strength of the feedback (if left zero, {\tt b2stbc\_bc\_ref\_te} will be used).
     Intended only for core boundaries.
@@ -3002,7 +3038,7 @@ which contains
   \item[20] feedback boundary condition with constant temperature,
     as per type [16] but with a different feedback scheme.
     {\tt ENIPAR(,2)} specifies the strength of the feedback (if left zero, {\tt b2stbc\_bc\_ref\_ti} will be used).
-  \item[21] from {\tt b2stbc\_spb}. Not yet available for WG.
+  \item[21] leakage flux adding the Pfirsch-Schlueter flow and radial sonic flow at {\tt ENIPAR(,2)} times the local species-specific sound speeds.
   \item[22] radial leakage velocity for the ion temperature.
     {\tt ENIPAR(,1)} specifies the leakage velocity in units of the collective ion thermal velocity. A temperature gradient such that the diffusive flux is set to match this leakage is imposed.
   \item[23] prescribe the poloidally averaged value of the ion temperature and introduce a poloidal variation as close as possible to neoclassical solution. It is recommended to use this boundary condition together with corresponding condition on ion density ({\tt BCCON=21,22,23}). The average is taken over all core boundaries with {\tt BCENI=23}.
@@ -3061,7 +3097,7 @@ which contains
   \item[17] feedback boundary condition on total current by imposing the potential, with same profile as neighbouring flux tube.
     {\tt POTPAR(,1)} specifies the electric current in $A$. {\tt POTPAR(,2)} specifies the under-relaxation factor for the feedback mechanism.
     {\tt POTPAR(,2)} specifies the strength of the feedback (if left zero, {\tt b2stbc\_bc\_ref\_te} will be used).
-  \item[21] constant potential feedback scaled by potential on the ring {\tt bc\_type21\_ref} away,
+  \item[21] constant potential feedback scaled by flux surface-averaged potential on the ring {\tt bc\_type21\_ref} radial steps away from the core boundary (default {\tt 0}),
     {\tt POTPAR(,,1)} specifies the desired electric potential in $V$,
     {\tt POTPAR(,,2)} is the strength of the feedback (if left zero, {\tt b2stbc\_bc\_ref\_te} will be used).
   \item[22] prescribe the value of the potential, with a perturbation taken from the first flux tube in the domain. Intended for core boundaries only.
@@ -3173,7 +3209,18 @@ which contains
   {\tt real}, the basic time at which a switch is to be made to a new
   boundary input file, in $s$
 \item[LCBS]\index{LCBS} {\tt integer array, length NBC}, indices of the core boundary
-  segments in {\tt B2} and {\tt B2.5} for passing to {\tt Eirene}
+  segments in {\tt B2} and {\tt B2.5} for passing to {\tt Eirene}.
+  South boundaries whose cells all lie on closed flux surfaces are core
+  boundaries, and are added to {\tt LCBS} automatically if not listed.
+  On a single-region grid without closed flux surfaces (linear or slab
+  case), a core boundary can only be obtained by declaring it in
+  {\tt LCBS}, and only the first south boundary of the namelist
+  ({\tt BCCHAR='S'}, or {\tt 'A'} for a label-based boundary) can be
+  declared in this way. This artificial core boundary is then treated
+  as a core boundary everywhere one is required or used: boundary
+  conditions restricted to core boundaries (e.g. {\tt BCMOM=15},
+  {\tt BCPOT=12}), core averages, feedback, {\tt Eirene} core recycling
+  and the particle balance
 \end{description}
 Additional boundary conditions modifications due to
 drifts\index{boundary conditions, drifts}\index{drifts, boundary
@@ -4956,10 +5003,8 @@ If only the {\tt input.dat} file is present (or is used), {\tt Eirene} will tran
 
 \section{Input files}
 
-Below are given the input files used for the structured {\tt D+C+He} benchmark
-case that can be found on the SVN server. These files can be found in the {\em Examples} folder in the \SOLPSITER SharePoint
-web site
-(\href{https://sharepoint.iter.org/departments/POP/CM/IMAS/SOLPS-ITER}{\allowbreak https://sharepoint.iter.org/departments\allowbreak/POP/CM/IMAS/SOLPS-ITER}), or directly among the examples provided in {\tt \$\{SOLPSTOP\}/runs/examples}, as part of the {\tt AUG\_16151\_D+C+He} case.
+Below are given the input files used for the structured {\tt D+C+He} AUG benchmark
+case that can be found on the among the {\tt SOLPS-ITER 3.0.10a examples} record provided on the Zenodo server at \href{https://www.zenodo.org/communities/solps}{https://www.zenodo.org/communities/solps}. These files can be found as part of the {\tt AUG\_16151\_D+C+He} case.
 
 \subsection{b2ag.dat}
 \index{b2ag.dat, D+C+He example}
@@ -5384,9 +5429,9 @@ several values of $\Delta_t$.
 \section{Dynamic ("Time-dependent") mode}
 \label{sec:dynamic}\index{Dynamic mode}
 
-There is an alternative solution method available, which does not rely on under-relaxation, and is called the dynamic mode, or, by abuse of language, the "time-dependent" mode. This solution mode allows for a more precise estimate of the time derivative terms, particularly for the momentum and energy equations, namely the inclusion of terms like $\displaystyle m_aV_a \frac{{\partial}n_a}{{\partial}t}$ and $\displaystyle \frac{3}{2} T_\alpha \frac{{\partial}n_\alpha}{{\partial}t}$, where $a$ is a species index and $\alpha$ stands for $e$ or $i$. The "time-dependent" mode may be helpful to damp out numerical oscillations. This mode is obtained by setting the switch {\tt b2mndt\_style} to {\tt 2}. The traditional time-dependent solution method is based on a $1^{st}$ order Euler scheme, but a more accurate $2^{nd}$ order Crank-Nicolson scheme is also available. These are chosen using the switch {\tt b2mndt\_ckn}, with values {\tt 1} (default) and {\tt 2} respectively. The Crank-Nicolson scheme can also be used for the "false time-stepping" done in steady-state runs if desired.
+There is an alternative solution method available, which does not rely on under-relaxation, and is called the dynamic mode, or, by abuse of language, the "time-dependent" mode. This solution mode allows for a more precise estimate of the time derivative terms, particularly for the momentum and energy equations, namely the inclusion of terms like $\displaystyle m_aV_a \frac{{\partial}n_a}{{\partial}t}$ and $\displaystyle \frac{3}{2} T_\alpha \frac{{\partial}n_\alpha}{{\partial}t}$, where $a$ is a species index and $\alpha$ stands for $e$ or $i$. The "time-dependent" mode may be helpful to damp out numerical oscillations. This mode is obtained by setting the switch {\tt b2mndt\_style} to {\tt 2}. The traditional time-dependent solution method is based on a $1^{st}$ order Euler scheme, but more accurate $2^{nd}$ order Crank-Nicolson and backward differentiation (BDF2) schemes are also available. These are chosen using the switch {\tt b2mndt\_ckn} or {\tt b2mndt\_bdf}, with values {\tt 1} (default) and {\tt 2}, respectively. The Crank-Nicolson and BDF2 schemes can also be used for the "false time-stepping" done in steady-state runs if desired.
 
-The dynamic mode triggers the use of the \SOLPSfivetwo physics model. It includes the terms mentioned above into the numerical approximation of the full time derivative terms, which is essential for the correct description of the time evolution of momentum and internal energy. To achieve this, the switch {\tt b2mndt\_style}, if set to {\tt 2}, changes the order of solution of the equations to solve first for the density equations, then the parallel momentum equations, followed by the electrical potential, then the electron and ion temperature equations. The total momentum and energy equations may still be solved (if, for example, it is desired to reduce numerical noise caused by momentum exchange or heat exchange terms), however, it breaks the {\tt b2mndt\_style.eq.2} numerical approximation of the full time derivative terms -- so that to get a true dynamic mode solving of these total momentum and energy equations is not recommended. If the user asks to solve these equations with {\tt b2mndt\_style} set to {\tt 2}, a warning message appears.
+The dynamic mode triggers the use of the \SOLPSfivetwo physics model. It includes the terms mentioned above into the numerical approximation of the full time derivative terms, which is essential for the correct description of the time evolution of momentum and internal energy. To achieve this, the switch {\tt b2mndt\_style}, if set to {\tt 2}, changes the order of solution of the equations to solve first for the density equations, then the parallel momentum equations, followed by the electrical potential, then the electron and ion temperature equations. The total momentum and energy equations may still be solved (if, for example, it is desired to reduce numerical noise caused by momentum exchange or heat exchange terms), however, it breaks the {\tt b2mndt\_style.eq.2} numerical approximation of the full time derivative terms -- so that to get a true dynamic mode solving of these total momentum and energy equations is not recommended. To solve these equations with {\tt b2mndt\_style} set to {\tt 2}, the user must set the switch {\tt b2mndt\_tot\_eqs\_override} to {\tt 1}.
 
 When using the traditional solution method, relying on under-relaxation of the equations, the evolution in time of the solution is not a true reflection of the physical evolution of the system, but rather only a numerical approximation, and only the final steady-state solution can be fully trusted. If one is interested in the details of the time evolution of the plasma state, then this new solution method should be considered. Please note that the timestep may need to be decreased compared to a similar traditional case, using under-relaxation, to achieve convergence.
 
@@ -6878,7 +6923,7 @@ This viscosity is absent in the Braginskii equations, however, in a tokamak,
 where parallel particle flux multiplied by temperature is of
 the order of the ion heat flux, these two
 viscosities are of the same order. On closed flux surfaces far from
-the separatrix, the flux-surface-averaged parallel
+the separatrix, the flux surface-averaged parallel
 viscosity coincides with the well-known
 neoclassical expression for the Pfirsch-Schl{\"u}ter regime
 \cite{HIRSHMAN81A}.
@@ -7763,7 +7808,7 @@ A pre-processor to create new databases for new combinations of incident particl
 A detailed description of the theoretical derivation, code implementation details, user instructions for running with AFN BCs, and user instructions for {\tt b2ab} are available under {\tt \$\{SOLPSTOP\}/doc/AFN\_BCs\_documentation.pdf}.
 The \LaTeX~source files for this PDF are available in {\tt \$\{SOLPSTOP\}/doc/AFN\_BCs\_documentation/LaTeX\_source\_code}. An example {\tt b2ab.dat} file is available in the {\tt \$\{SOLPSTOP\}/doc/AFN\_BCs\_documentation/example\_input\_b2ab} directory.
 
-Additionally, there are two PDF presentations on the \SOLPSITER SharePoint website, in the \href{https://sharepoint.iter.org/departments/POP/CM/IMAS/SOLPS-ITER/SOLPS-ITER\%20Extended\%20Grids\%20Workshops}{SOLPS-ITER Extended Grids Workshops} directory, explaining the setup of AFN cases: {\tt workshop\_presentation\_AFN} and {\tt AFN handson session}.
+Additionally, there are two PDF presentations on the \SOLPSITER MS Teams workspace, explaining the setup of AFN cases: a theoretical description at \href{https://iterorganization.sharepoint.com/:b:/r/sites/SOLPS-ITER/Shared%20Documents/General/SOLPS-ITER%20meetings/SOLPS-ITER%20Extended%20Grids%20Workshops/workshop_presentation_AFN.pdf?d=wf176602ec9bb472e8c8bd6a05cd673ab&csf=1&web=1&e=8sgdRE}{workshop\_presentation\_AFN} and a tutorial at \href{https://iterorganization.sharepoint.com/:w:/r/sites/SOLPS-ITER/Shared%20Documents/General/Tutorials/2026_VanUytven_-_How_to_setup_AFN.docx?d=wa48654ae533d46428678b76078544fac&csf=1&web=1&e=dxMrUb}{2026\_VanUytven\_-\_How\_to\_setup\_AFN}.
 \end{sloppypar}
 
 \subsection{Spatially hybrid fluid-kinetic neutrals}
@@ -7774,7 +7819,7 @@ The goal is to keep neutrals kinetic in the regions where they have longer mean-
 but to have a fluid neutral model in the CX-dominated regions where the mean-free paths are short, and where consequently the {\tt Eirene} CPU time per particle trajectory is large.
 
 The spatially hybrid approach is discussed in detail in the references~\cite{blommaert2019spatially,VanUytven_advanced_SpH,horsten2021application,borodin2022fluid,van2023phd}.
-On the \SOLPSITER SharePoint website, in the \href{https://sharepoint.iter.org/departments/POP/CM/IMAS/SOLPS-ITER/SOLPS-ITER\%20Extended\%20Grids\%20Workshops}{SOLPS-ITER Extended Grids Workshops} directory, there are two presentations explaining the setup of spatially hybrid cases: {\tt workshop\_presentation\_hybrid} and {\tt hybrid handson session}.
+On the \SOLPSITER MS Teams workspace, there are two presentations explaining the setup of spatially hybrid cases: a theoretical description at \href{https://iterorganization.sharepoint.com/:b:/r/sites/SOLPS-ITER/Shared%20Documents/General/SOLPS-ITER%20meetings/SOLPS-ITER%20Extended%20Grids%20Workshops/workshop_presentation_hybrid.pdf?d=wb34af90172e44888abfd929cce840c79&csf=1&web=1&e=bwfuV3}{workshop\_presentation\_hybrid} and a tutorial at \href{https://iterorganization.sharepoint.com/:b:/r/sites/SOLPS-ITER/Shared%20Documents/General/Tutorials/2023_Horsten_-_Hands-on_session_hybrid_neutral_model_for_AUG_case.pdf?d=w26183817e9864f08a100fce973345d3e&csf=1&web=1&e=wvE7TN}{2023\_Horsten\_-\_Hands-on\_session\_hybrid\_neutral\_model\_for\_AUG\_case}.
 
 Very good agreement between the hybrid and the fully kinetic methods has been achieved, while strongly reducing the average CPU time per particle. However, more work is needed before the SpH model can truly speed up simulations by orders of magnitude in all conditions:
 
@@ -8455,7 +8500,7 @@ $a=0, c_{V_a^{(AN)},0}=0, c_{V_a^{(AN)},1}=0, c_{V_a^{(AN)},2}=0, c_{V_a^{(AN)},
 
 $a=1, c_{V_a^{(AN)},0}=0, c_{V_a^{(AN)},1}=0, c_{V_a^{(AN)},2}=0, c_{V_a^{(AN)},3}=0$
 
-The $f_{V_a^{(AN)}}$ function is an optional modifier, governed by the value of {\tt b2tqna\_user\_transport}. If $c_{V_a^{(AN)},7} \ne 0$, then $f_{V_a^{(AN)}}$ contains a flux-scaling factor of $\left( \frac{h_y}{h_{y,ref}} \right)^2$.
+The $f_{V_a^{(AN)}}$ function is an optional modifier, governed by the value of {\tt b2tqna\_user\_transport}. If $c_{V_a^{(AN)},7} \ne 0$, then $f_{V_a^{(AN)}}$ contains a flux scaling factor of $\left( \frac{h_y}{h_{y,ref}} \right)^2$.
 
 If {\tt b2tqna\_user\_transport} is {\tt 2}, an ELM model is applied, with three pinch velocities scalings according to radial location and alternating between inter-ELM and intra-ELM values. See code for details.
 
@@ -8521,7 +8566,7 @@ If {\tt 'b2tqna\_new\_df0'} is set to {\tt '1'} (default is {\tt '0'}), then, th
 
 $D_{f,a} = \frac{\sqrt{\frac{T_i}{m_a}}}{ {\left\langle \sigma v \right\rangle}_{ion} n_e + \sum \limits_{b} {\left\langle \sigma v \right\rangle}_{CX} n_{b}} + \frac{1}{\frac{n_a}{2 \times 10^{19}}}, \; \; \; z_a = 0$
 
-The $f_{D_n,a}$ function is an optional modifier, governed by the value of {\tt b2tqna\_user\_transport}. If $c_{D_{n,a},7} \ne 0$, then $f_{D_n,a}$ contains a flux-scaling factor of $\left( \frac{h_y}{h_{y,ref}} \right)^2$.
+The $f_{D_n,a}$ function is an optional modifier, governed by the value of {\tt b2tqna\_user\_transport}. If $c_{D_{n,a},7} \ne 0$, then $f_{D_n,a}$ contains a flux scaling factor of $\left( \frac{h_y}{h_{y,ref}} \right)^2$.
 
 If {\tt b2tqna\_user\_transport} is {\tt 1}, the $D^{(AN)}_{n,a}$ coefficient is scaled by the same amount as $\chi_e^{(AN)}$ necessary to maintain the local $T_e$ gradient at the reference transport location to {\tt set\_transport\_required\_te\_gradient}.
 
@@ -8554,7 +8599,7 @@ a=0,c_{D_{p,a},0}=0, c_{D_{p,a},1}=0, c_{D_{p,a},2}=1, c_{D_{p,a},3}=0
 a=1, c_{D_{p,a},0}=0, c_{D_{p,a},1}=0, c_{D_{p,a},2}=0, c_{D_{p,a},3}=0
 \end{equation*}
 
-If $c_{D_{p,a},7} \ne 0$, then $f_{D_p,a}$ contains a flux-scaling factor of $\left( \frac{h_y}{h_{y,ref}} \right)^2$, otherwise it is $1$ everywhere.
+If $c_{D_{p,a},7} \ne 0$, then $f_{D_p,a}$ contains a flux scaling factor of $\left( \frac{h_y}{h_{y,ref}} \right)^2$, otherwise it is $1$ everywhere.
 
 The flux limits for $D_{p,a}$ are applied as:
 
@@ -9044,7 +9089,7 @@ $ a = 0, \;\;\;  c_{\eta_a,0} = 0, \;\;\;  c_{\eta_a,1} = 0, \;\;\;  c_{\eta_a,2
 
 $ a = 1, \;\;\;  c_{\eta_a,0} = 0, \;\;\;  c_{\eta_a,1} = 0, \;\;\;  c_{\eta_a,2} = 1,  \;\;\;  c_{\eta_a,3} = 0$
 
-The $f_{\eta_a}$ function is an optional modifier, governed by the value of {\tt b2tqna\_user\_transport}. If $c_{\eta_a,7} \ne 0$, then $f_{\eta_a}$ contains a flux-scaling factor of $\left( \frac{h_y}{h_{y,ref}} \right)^2$.
+The $f_{\eta_a}$ function is an optional modifier, governed by the value of {\tt b2tqna\_user\_transport}. If $c_{\eta_a,7} \ne 0$, then $f_{\eta_a}$ contains a flux scaling factor of $\left( \frac{h_y}{h_{y,ref}} \right)^2$.
 
 If {\tt b2tqna\_user\_transport} is {\tt 6}, a transport barrier can be applied in a parametric fashion, according to the value of {\tt b2tqna\_itype}, and the coefficients {\tt b2tqna\_vs\_alfa[1-4]} are used to modify $f_{\eta_a}$. See code for details.
 
@@ -9484,7 +9529,7 @@ The $c_{h_e,x}$ coefficients correspond to the {\tt cfhce} array elements provid
 
 $c_{h_e,0} = 1.2 , \;\; c_{h_e,1} = 0, \;\;\; c_{h_e,3} = 0$
 
-The $f_{h_e}$ function is an optional modifier, governed by the value of {\tt b2tqna\_user\_transport}. If $c_{h_e,7} \ne 0$, then $f_{h_e}$ contains a flux-scaling factor of $\left( \frac{h_y}{h_{y,ref}} \right)^2$.
+The $f_{h_e}$ function is an optional modifier, governed by the value of {\tt b2tqna\_user\_transport}. If $c_{h_e,7} \ne 0$, then $f_{h_e}$ contains a flux scaling factor of $\left( \frac{h_y}{h_{y,ref}} \right)^2$.
 
 If {\tt b2tqna\_user\_transport} is {\tt 1}, the $\chi_e^{(AN)}$ coefficient is scaled so as to maintain the local $T_e$ gradient at the reference transport location to {\tt set\_transport\_required\_te\_gradient}.
 
@@ -9819,7 +9864,7 @@ The $c_{\alpha,x}$ coefficients correspond to the {\tt cfalf} array elements pro
 
 $c_{\alpha,0} = 10^{-3}, \;\;\; c_{\alpha,1} = 0,\;\;\; c_{\alpha,3} = 0$
 
-If $c_{\alpha,7} \ne 0$, then $f_\alpha$ contains a flux-scaling factor of $\left( \frac{h_y}{h_{y,ref}} \right)^2$, otherwise it is $1$ everywhere.
+If $c_{\alpha,7} \ne 0$, then $f_\alpha$ contains a flux scaling factor of $\left( \frac{h_y}{h_{y,ref}} \right)^2$, otherwise it is $1$ everywhere.
 
 $\alpha^{(CL)}_{y} = 0$
 
@@ -10070,7 +10115,7 @@ $ a = 0, \;\;\;  c_{h_a,0} = 0, \;\;\;  c_{h_a,1} = 0, \;\;\;  c_{h_a,2} = 1.4, 
 
 $ a = 1, \;\;\;  c_{h_a,0} = 0, \;\;\;  c_{h_a,1} = 0, \;\;\;  c_{h_a,2} = 1.2,  \;\;\;  c_{h_a,3} = 0$
 
-The $f_{h_a}$ function is an optional modifier, governed by the value of {\tt b2tqna\_user\_transport}. If $c_{h_a,7} \ne 0$, then $f_{h_a}$ contains a flux-scaling factor of $\left( \frac{h_y}{h_{y,ref}} \right)^2$.
+The $f_{h_a}$ function is an optional modifier, governed by the value of {\tt b2tqna\_user\_transport}. If $c_{h_a,7} \ne 0$, then $f_{h_a}$ contains a flux scaling factor of $\left( \frac{h_y}{h_{y,ref}} \right)^2$.
 
 If {\tt b2tqna\_user\_transport} is {\tt 2}, an ELM model is applied, with three levels of transport scaling according to radial location and alternating between inter-ELM and intra-ELM values. See code for details.
 
@@ -10665,7 +10710,7 @@ The $c_{\sigma^{(AN)},x}$ coefficients correspond to the {\tt cfsig} array eleme
 
 $c_{\sigma^{(AN)},0} = 10^{-6} \div 10^{-3}$, $c_{\sigma^{(AN)},1} = 0$, $c_{\sigma^{(AN)},3} = 0$
 
-If $c_{\sigma^{(AN)},7} \ne 0$, then $f_\sigma$ contains a flux-scaling factor of $\left( \frac{h_y}{h_{y,ref}} \right)^2$, otherwise it is $1$ everywhere.
+If $c_{\sigma^{(AN)},7} \ne 0$, then $f_\sigma$ contains a flux scaling factor of $\left( \frac{h_y}{h_{y,ref}} \right)^2$, otherwise it is $1$ everywhere.
 
 $\sigma^{(CL)}_{y} = 0$
 
@@ -15653,14 +15698,18 @@ fchsapp \index{fchsapp}\index{b2time.nc, fchsapp} & poloidal current, x-pt priva
 \end{longtable}
 
 The following are vector time-dependent quantities stored in
-{\tt b2time.nc}.  These are quantities along lines of constant
-{\em ix} at the Western target ({\tt l})
+{\tt b2time.nc}.  These are quantities along the Western target ({\tt l})
 (inner for LSN, outer for USN, and lower inner for DN configurations),
 inner midplane ({\tt i}), outer midplane ({\tt a}) and Eastern target ({\tt r})
 (outer for LSN, inner for USN, and lower outer for DN configurations).  The
 positions of the inner and outer midplanes are defined by the
 {\tt RZIMP} and {\tt RZOMP} variables, respectively, in
-{\tt b2.user.parameters}.
+{\tt b2.user.parameters}. The targets are defined, preferentially,
+as the set of faces with the same face-region index as defined in
+Appendix~\ref{cha:regions}, or, if no such face-region definition is available,
+the set of faces with the same face label as declared in the {\tt b2fgmtry}
+file. For limiter cases, the {\tt l} and {\tt r} segments will correspond to
+both sides of the tangency point.
 
 Again, the total internal energy flux quantities {\tt ft3d..} are defined in the same way as the {\tt fetx} \btwoplot quantity (see Section~\ref{fetx}).\index{b2plot, fetx}
 
@@ -16212,6 +16261,234 @@ The arrays outputted to {\tt eirenemovies.nc} are, instead, described in the bel
 \end{longtable}
 
 Similarly as {\tt b2movies.nc}, also {\tt eirenemovies.nc} can become very heavy. For example, on a grid consisting of 10000 triangles, the filesize can be roughly expected to be 360 kB per {\tt Eirene} atom/molecule species per outputted timestep. Therefore, if the write of this file is requested for 1000 timesteps on a D+He+C case (3 {\tt Eirene} atom species and 1 {\tt Eirene} molecule species), a filesize of roughly 1.4 GB can be expected.
+
+\chapter{Quantities stored in b2chords.nc and eirenechords.nc}
+\label{cha:b2chords}\index{b2chords.nc and eirenechords.nc, quantities stored
+  in}\index{chords, b2chords.nc, eirenechords.nc}\index{b2chords.nc, eirenechords.nc}\index{chord files}
+
+The file {\tt b2chords.nc} stores the same physical quantities as {\tt
+b2movies.nc} (Chapter~\ref{cha:b2movies}), but interpolated along one or
+more straight 3D chords rather than over the entire {\tt B2.5} grid.
+Similarly, chords interpolating quantities belonging to the {\tt Eirene}
+triangular grid, in case of runs with {\tt Eirene}, are stored in {\tt eirenechords.nc}.
+This is convenient, for example, to extract synthetic-diagnostic
+profiles at every requested timestep.
+
+The chords are read from the chord files of the run directory: every file
+with the extension {\tt .chords} is read, in the same format as the
+chord files of \btwoplot (see the {\bf chor} command, Section~\ref{sec:chor}),
+so that the same files can be used by \btwoplot and for {\tt b2chords.nc}.
+The first line of a chord file holds a label in single quotes and the
+number of points {\tt npoints} sampled along each chord; every following
+line defines one chord by the Cartesian coordinates $x_1$, $y_1$, $z_1$ of
+its start point and $x_2$, $y_2$, $z_2$ of its end point (in m, with $z$
+vertical, so that $R=\sqrt{x^2+y^2}$ and the toroidal angle is
+$\phi=\arctan(y/x)$), followed by a value (the abscissa of the chord in the
+\btwoplot {\bf chor} plots). For example, a file {\tt user.chords} with
+\begin{verbatim}
+'ABC' 400
+ 1.70 0.0     0.082   2.70 0.0     0.082   1
+ 2.40 0.0     0.082   1.20 2.0785  0.082   2
+\end{verbatim}
+defines a chord set {\tt ABC} with a horizontal chord at $\phi=0$ and a
+chord between $R=2.40$\,m at $\phi=0$ and $R=2.40$\,m at $\phi=60^\circ$.
+The file name ({\tt user} here) is free; the chord set is identified by its
+label. A file with a format error is skipped with a warning, and two files
+with the same label stop the run. A negative {\tt npoints} (the vector
+mode of \btwoplotns) is used with its absolute value.
+
+Each chord is the straight line in 3D space between its two end points.
+As in \btwoplotns, it is sampled at the midpoints of {\tt npoints} equal
+segments, and every sample point is mapped to its $(R,Z)$, where the
+axisymmetric solution is evaluated. At every sample point the requested
+cell-centered quantities are obtained by inverse-distance-weighted
+interpolation from the surrounding cell centers (whereas \btwoplot uses
+the value of the cell containing the point), and the face-centered fluxes
+are first reconstructed to cell centers and divided by the projected face
+area, so that the fluxes are stored as densities (e.g.\ $m^{-2}\,s^{-1}$
+for particle fluxes, $W\,m^{-2}$ for heat fluxes, $A\,m^{-2}$ for the
+current), unlike the total fluxes stored in {\tt b2movies.nc}.
+
+The real-time interval between writes of the chord frames is controlled
+by the {\tt 'b2mndr\_cdfchordtim'} switch.
+
+If {\tt 'b2mndr\_stim'} is set to a negative value,
+data from the current \SOLPSITER run will be appended to
+the existing {\tt b2chords.nc} file, provided that the chords are
+unchanged; otherwise the file is created anew.
+
+The files are written in netCDF-4 format. Each chord set is a group named
+after its label (characters other than letters, digits, {\tt \_}, {\tt -},
+{\tt +} and {\tt .} are replaced by {\tt \_}), with the attributes
+{\tt label} (the label of the chord file) and {\tt npoints}. Each chord of
+the set is a group inside it, named {\tt <set>\_NNNN}, where {\tt NNNN} is
+the (zero-padded) line number of the chord in its chord file, e.g.\
+{\tt ABC/ABC\_0001} and {\tt ABC/ABC\_0002} in the example above. Every
+chord group has its own {\tt npt} dimension (sampled points of the chord)
+and contains the coordinate variables {\tt R}, {\tt z} (the $R$ and
+$Z$ of each sample point, in m), {\tt phi} (its toroidal angle, in
+degrees, continuous along the chord) and {\tt ds} (the 3D arc length
+along the chord from its start point, in m), the metadata scalars
+{\tt chord\_id} (the chord number {\tt NNNN}), {\tt chord\_value} (the
+last column of the chord file), {\tt Rstart}, {\tt zstart}, {\tt phistart},
+{\tt Rend}, {\tt zend}, {\tt phiend} (the chord end points), and all the
+physics fields for that chord.
+
+Only the portion of each chord that lies \emph{inside} the relevant
+computational domain is written: at file-creation time every candidate
+sample point is located on the grid, points that fall outside are
+discarded, and any chord lying entirely outside is dropped altogether (no
+group is created for it). The test uses the {\tt B2.5} grid for {\tt b2chords.nc} and the
+Eirene triangular grid for {\tt eirenechords.nc}, so the two files can
+have different per-chord {\tt npt} and even a different set of surviving
+chords (for instance a chord lying in the vacuum region beyond the
+fluid grid has no group in {\tt b2chords.nc} but does have one in {\tt
+eirenechords.nc}). The stored {\tt Rstart}/{\tt zstart}/{\tt phistart} and {\tt
+Rend}/{\tt zend}/{\tt phiend} are the first and last \emph{kept} point of each chord
+(its in-domain extent), and {\tt ds} keeps its true arc length from the
+original chord start, so a chord that briefly leaves and re-enters the
+domain shows a gap in {\tt ds}.
+
+The number of arrays outputted to {\tt b2chords.nc} is controlled by a series of switches (which can be simultaneously used) as described in the below Table
+\ref{tab:b2chordsarrays}.
+
+\begin{longtable}{|l|l|l|}
+  \hline
+  \multicolumn{3}{|l|}{\small\it continued from previous page} \\
+  \hline quantity & description & units \\
+  \hline \endhead
+  \hline quantity & description & units \\
+  \hline \endfirsthead
+  \hline
+  \multicolumn{3}{|l|}{\small\it continued on next page} \\
+  \hline \endfoot
+  \endlastfoot
+  \multicolumn{3}{|c|}{If {\tt cdfchord\_b25\_state\_variables} $\ge$ 1} \\
+  \hline
+    na \index{b2chords.nc, na} & Density of fluid species (for each species) & $m^{-3}$ \\
+    ne \index{b2chords.nc, ne} & Electron density & $m^{-3}$ \\
+    ua \index{b2chords.nc, ua} & Parallel velocity of fluid species (for each species) & $m s^{-1}$ \\
+    te \index{b2chords.nc, te} & Electron temperature & $eV$ \\
+    ti \index{b2chords.nc, ti} & Ion temperature & $eV$ \\
+    po \index{b2chords.nc, po} & Electric potential & $V$ \\
+  \hline
+  \multicolumn{3}{|c|}{If {\tt cdfchord\_b25\_fluxes} $\ge$ 1} \\
+  \hline
+    fnax \index{b2chords.nc, fnax} & Poloidal particle flux density (for each fluid species) & $m^{-2} s^{-1}$ \\
+    fnay \index{b2chords.nc, fnay} & Radial particle flux density (for each fluid species) & $m^{-2} s^{-1}$ \\
+    fhex \index{b2chords.nc, fhex} & Poloidal electron heat flux density & $W m^{-2}$ \\
+    fhey \index{b2chords.nc, fhey} & Radial electron heat flux density & $W m^{-2}$ \\
+    fhix \index{b2chords.nc, fhix} & Poloidal ion heat flux density & $W m^{-2}$ \\
+    fhiy \index{b2chords.nc, fhiy} & Radial ion heat flux density & $W m^{-2}$ \\
+    fchx \index{b2chords.nc, fchx} & Poloidal electric current density & $A m^{-2}$ \\
+    fchy \index{b2chords.nc, fchy} & Radial electric current density & $A m^{-2}$ \\
+  \hline
+  \multicolumn{3}{|c|}{If {\tt cdfchord\_b25\_sources} $\ge$ 1} \\
+  \hline
+    rsana \index{b2chords.nc, rsana} & Volumetric ionisation rate (for each fluid species) & $m^{-3} s^{-1}$ \\
+    rsahi \index{b2chords.nc, rsahi} & Volumetric ionisation energy source/sink (for each fluid species) & $W m^{-3}$ \\
+    rsahisum \index{b2chords.nc, rsahisum} & Total volumetric ionisation energy source/sink & $W m^{-3}$ \\
+    rrana \index{b2chords.nc, rrana} & Volumetric recombination rate (for each fluid species) & $m^{-3} s^{-1}$ \\
+    rrahi \index{b2chords.nc, rrahi} & Volumetric recombination energy source/sink (for each fluid species) & $W m^{-3}$ \\
+    rrahisum \index{b2chords.nc, rrahisum} & Total volumetric recombination energy source/sink & $W m^{-3}$ \\
+    rcxna \index{b2chords.nc, rcxna} & Volumetric charge exchange rate (for each fluid species) & $m^{-3} s^{-1}$ \\
+    rcxhi \index{b2chords.nc, rcxhi} & Volumetric charge exchange energy source/sink (for each fluid species) & $W m^{-3}$ \\
+    rcxhisum \index{b2chords.nc, rcxhisum} & Total volumetric charge exchange energy source/sink & $W m^{-3}$ \\
+    rqahe \index{b2chords.nc, rqahe} & Volumetric electron cooling rate (for each fluid species) & $W m^{-3}$ \\
+    rqahesum \index{b2chords.nc, rqahesum} & Total volumetric electron cooling rate & $W m^{-3}$ \\
+    rqrad \index{b2chords.nc, rqrad} & Volumetric line radiation rate (for each fluid species) & $W m^{-3}$ \\
+    rqradsum \index{b2chords.nc, rqradsum} & Total volumetric line radiation rate & $W m^{-3}$ \\
+  \hline
+  \multicolumn{3}{|c|}{If {\tt cdfchord\_b25\_transport} $\ge$ 1} \\
+  \hline
+    dna \index{b2chords.nc, dna} & Particle density-driven diffusivity (for each fluid species) & $m^{-2} s^{-1}$ \\
+    dpa \index{b2chords.nc, dpa} & Particle pressure-driven diffusivity (for each fluid species) & $m^{-2} s^{-1}$ \\
+    hci \index{b2chords.nc, hci} & Ion thermal anomalous diffusivity & $m^{-2} s^{-1}$ \\
+    hce \index{b2chords.nc, hce} & Electron thermal anomalous diffusivity & $m^{-2} s^{-1}$ \\
+    vlax \index{b2chords.nc, vlax} & Poloidal anomalous pinch velocity (for each fluid species) & $m s^{-1}$ \\
+    vlay \index{b2chords.nc, vlay} & Radial anomalous pinch velocity (for each fluid species) & $m s^{-1}$ \\
+    vsa \index{b2chords.nc, vsa} & Anomalous viscosity (for each fluid species) & $m kg^{-1} s^{-1}$ \\
+  \hline
+  \multicolumn{3}{|c|}{If {\tt cdfchord\_eirene\_state\_variables} $\ge$ 1 (if {\tt Eirene} is used)} \\
+  \hline
+    dab2 \index{b2chords.nc, dab2} & Atom density (for each atom species) & $m^{-3}$ \\
+    tab2 \index{b2chords.nc, tab2} & Atom temperature (for each atom species) & $eV$ \\
+    dmb2 \index{b2chords.nc, dmb2} & Molecule density (for each molecule species) & $m^{-3}$ \\
+    tmb2 \index{b2chords.nc, tmb2} & Molecule temperature (for each molecule species) & $eV$ \\
+  \hline
+  \multicolumn{3}{|c|}{If {\tt cdfchord\_eirene\_fluxes} $\ge$ 1 (if {\tt Eirene} is used)} \\
+  \hline
+    rfluxa \index{b2chords.nc, rfluxa} & Atomic radial flux density (for each atom species) & $m^{-2} s^{-1}$ \\
+    pfluxa \index{b2chords.nc, pfluxa} & Atomic poloidal flux density (for each atom species) & $m^{-2} s^{-1}$ \\
+    refluxa \index{b2chords.nc, refluxa} & Atomic radial energy flux density (for each atom species) & $W m^{-2}$ \\
+    pefluxa \index{b2chords.nc, pefluxa} & Atomic poloidal energy flux density (for each atom species) & $W m^{-2}$ \\
+    rfluxm \index{b2chords.nc, rfluxm} & Molecular radial flux density (for each molecule species) & $m^{-2} s^{-1}$ \\
+    pfluxm \index{b2chords.nc, pfluxm} & Molecular poloidal flux density (for each molecule species) & $m^{-2} s^{-1}$ \\
+    refluxm \index{b2chords.nc, refluxm} & Molecular radial energy flux density (for each molecule species) & $W m^{-2}$ \\
+    pefluxm \index{b2chords.nc, pefluxm} & Molecular poloidal energy flux density (for each molecule species) & $W m^{-2}$ \\
+  \hline
+  \multicolumn{3}{|c|}{If {\tt cdfchord\_eirene\_sources} $\ge$ 1 (if {\tt Eirene} is used)} \\
+  \hline
+    eirene\_papl\_sna \index{b2chords.nc, eirene\_papl\_sna} & Particle source density from atom-plasma collisions & \\
+                      & \hspace{0.5cm} (for each fluid species) & $m^{-3} s^{-1}$ \\
+    eirene\_pmpl\_sna \index{b2chords.nc, eirene\_pmpl\_sna} & Particle source density from molecule-plasma collisions & \\
+                      & \hspace{0.5cm} (for each fluid species) & $m^{-3} s^{-1}$ \\
+    eirene\_pppl\_sna \index{b2chords.nc, eirene\_pppl\_sna} & Particle source density from recombinations & \\
+                      & \hspace{0.5cm} (for each fluid species) & $m^{-3} s^{-1}$ \\
+    eirene\_eael\_she \index{b2chords.nc, eirene\_eael\_she} & Electron energy source density from atom-plasma collisions & $W m^{-3}$ \\
+    eirene\_emel\_she \index{b2chords.nc, eirene\_emel\_she} & Electron energy source density from molecule-plasma collisions & $W m^{-3}$ \\
+    eirene\_epel\_she \index{b2chords.nc, eirene\_epel\_she} & Electron energy source density from recombinations & $W m^{-3}$ \\
+    eirene\_eapl\_shi \index{b2chords.nc, eirene\_eapl\_shi} & Ion energy source density from atom-plasma collisions & $W m^{-3}$ \\
+    eirene\_empl\_shi \index{b2chords.nc, eirene\_empl\_shi} & Ion energy source density from molecule-plasma collisions & $W m^{-3}$ \\
+    eirene\_eppl\_shi \index{b2chords.nc, eirene\_eppl\_shi} & Ion energy source density from recombinations & $W m^{-3}$ \\
+    eneutrad \index{b2chords.nc, eneutrad} & Volumetric radiation rate due to {\tt Eirene} atoms & \\
+             & \hspace{0.5cm} (for each atom species) & $W m^{-3}$ \\
+    eneutradsum \index{b2chords.nc, eneutradsum} & Total volumetric radiation rate due to {\tt Eirene} atoms & $W m^{-3}$ \\
+    emolrad \index{b2chords.nc, emolrad} & Volumetric radiation rate due to {\tt Eirene} molecules & \\
+            & \hspace{0.5cm} (for each molecule species) & $W m^{-3}$ \\
+    emolradsum \index{b2chords.nc, emolradsum} & Total volumetric radiation rate due to {\tt Eirene} molecules & $W m^{-3}$ \\
+  \hline
+  \caption{Time-dependent quantities stored in each chord group of
+    b2chords.nc}
+  \label{tab:b2chordsarrays}
+\end{longtable}
+
+The arrays outputted to {\tt eirenechords.nc} are, instead, described in the below Table
+\ref{tab:eirenechordsarrays}. The file is created, in case of couples runs,
+only if the switch {\tt cdfchord\_triangles} $\ge$ 1.
+It has the same netCDF-4 group-per-chord structure as {\tt
+b2chords.nc} (each chord a group {\tt chord\_NNNN} with its own {\tt npt}
+and coordinate variables), but with its points filtered against the triangular grid.
+Each triangle quantity is taken from the Eirene triangle containing the
+sample point (mapped to its Eirene cell) and inverse-distance
+interpolated between neighbouring triangles.
+
+\begin{longtable}{|l|l|l|}
+  \hline
+  \multicolumn{3}{|l|}{\small\it continued from previous page} \\
+  \hline quantity & description & units \\
+  \hline \endhead
+  \hline quantity & description & units \\
+  \hline \endfirsthead
+  \hline
+  \multicolumn{3}{|l|}{\small\it continued on next page} \\
+  \hline \endfoot
+  \endlastfoot
+    pdena \index{eirenechords.nc, pdena} & Atom particle density (for each atom species) & $m^{-3}$ \\
+    pdenm \index{eirenechords.nc, pdenm} & Molecule particle density (for each molecule species) & $m^{-3}$ \\
+    edena \index{eirenechords.nc, edena} & Atom energy density (for each atom species) & $eV m^{-3}$ \\
+    edenm \index{eirenechords.nc, edenm} & Molecule energy density (for each molecule species) & $eV m^{-3}$ \\
+    vxdena \index{eirenechords.nc, vxdena} & Atom x-directed momentum density (for each atom species) & $kg s^{-1} m^{-2}$ \\
+    vxdenm \index{eirenechords.nc, vxdenm} & Molecule x-directed momentum density (for each molecule species) & $kg s^{-1} m^{-2}$ \\
+    vydena \index{eirenechords.nc, vydena} & Atom y-directed momentum density (for each atom species) & $kg s^{-1} m^{-2}$ \\
+    vydenm \index{eirenechords.nc, vydenm} & Molecule y-directed momentum density (for each molecule species) & $kg s^{-1} m^{-2}$ \\
+    vzdena \index{eirenechords.nc, vzdena} & Atom z-directed momentum density (for each atom species) & $kg s^{-1} m^{-2}$ \\
+    vzdenm \index{eirenechords.nc, vzdenm} & Molecule z-directed momentum density (for each molecule species) & $kg s^{-1} m^{-2}$ \\
+  \hline
+  \caption{Time-dependent quantities stored in each chord group of
+    eirenechords.nc}
+  \label{tab:eirenechordsarrays}
+\end{longtable}
 
 \clearpage
 
@@ -17028,7 +17305,9 @@ a charge state below the considered ion (inclusive) within their isonuclear sequ
 \chapter{Region definitions}
 \label{cha:regions}\index{regions}\index{vreg}\index{freg}\index{NREG}
 
-Two types of regions are defined in {\tt b2agfs.F}: volume-based and face-based. Face-based regions may include either only flux-aligned faces, only non-aligned faces, or a mixture of both, as indicated. The numbers of volume-based and face-based regions should also be stored in the {\tt NREG} and {\tt FREG} environment variables respectively (or through the presence of an {\tt NREG} ASCII file containing only two numbers of regions, volume- then face-based, separated by a single space and on the same line) as they are used for a variety of analysis scripts. Typical configurations for 1-D, linear, limiter, SN, DN (Connected and Disconnected), periodic stellarator island, and LFS snowflake cases are shown below:
+Two types of regions are defined in {\tt b2agfs.F}: volume-based and face-based. Face-based regions may include either only flux-aligned faces, only non-aligned faces, or a mixture of both, as indicated. The numbers of volume-based and face-based regions should also be stored in the {\tt NREG} and {\tt FREG} environment variables respectively (or through the presence of an {\tt NREG} ASCII file containing only two numbers of regions, volume- then face-based, separated by a single space and on the same line) as they are used for a variety of analysis scripts. The following sections detail the region arrangements for typical configurations: 1-D, linear, limiter, SN, DN (Connected and Disconnected), periodic stellarator island, and LFS snowflake.
+
+The code is meant to understand complex topologies with more than two X-points as extensions of the standard topologies described below. The topology is detected based on the location of the active X-point (the one in contact with the closed flux surfaces region) and the first inactive X-point (the one closest in magnetic coordinates to the active X-point, for a CDN the other active X-point).
 
 \clearpage
 \section{Regions for 1-D and linear cases}
@@ -17883,7 +18162,7 @@ coordinate index.
     ni       & \index{b2plot, ni} Total density $(m^{-3})$ (\SOLPSfive and \SOLPSITER runs) \\
     ni       & \index{b2plot, ni} Ion density $(m^{-3})$ (\SOLPSfour runs) \\
     ni0      & \index{b2plot, ni0} Density {\em ni} at previous time step $(m^{-3})$ \\
-    niso     & \index{b2plot, niso} Isolated region number \\
+    niso     & \index{b2plot, niso} Isolated regions \\
     npcl     & \index{b2plot, npcl} Neutral pressure cells \\
     nreg     & \index{b2plot, nreg} Region number \\
     nua      & \index{b2plot, nua} Total collision frequency $(s^{-1})$ \\
@@ -18035,9 +18314,9 @@ coordinate index.
   \label{tab:available-quantities}
 \end{longtable}
 
-Note that the {\bf nreg}, {\bf niso}, {\bf freg}, {\bf clbl}, {\bf flbl}, and {\bf tlbl} commands require an integer
+Note that the {\bf nreg}, {\bf freg}, {\bf clbl}, {\bf flbl}, and {\bf tlbl} commands require an integer
 argument $\langle${\tt ireg}$\rangle$. If $\langle${\tt ireg}$\rangle = 0$, the arrays will contain the region index
-number of each cell. If $\langle${\tt ireg}$\rangle$ is greater than {\tt 0}, the cells in region with index $\langle${\tt ireg}$\rangle$ will contain {\tt 1.0}, and the rest will contain zero. For {\bf nreg} and {\bf niso}, if $\langle${\tt ireg}$\rangle$ is less than {\tt 0}, the cells in region with index $-\langle${\tt ireg}$\rangle$ will contain zero, and the rest will contain {\tt 1.0}.
+number of each cell. If $\langle${\tt ireg}$\rangle$ is greater than {\tt 0}, the cells in region with index $\langle${\tt ireg}$\rangle$ will contain {\tt 1.0}, and the rest will contain zero. For {\bf nreg}, if $\langle${\tt ireg}$\rangle$ is less than {\tt 0}, the cells in region with index $-\langle${\tt ireg}$\rangle$ will contain zero, and the rest will contain {\tt 1.0}.
 
 The source arrays {\bf sna}, {\bf smo}, {\bf smq}, {\bf she}, {\bf shi},
 {\bf shn}, {\bf sch}, {\bf skt}, and {\bf szt} can take an optional integer
@@ -20980,6 +21259,9 @@ plotting the chord integrals.
 If the file does not exist in the current working directory, the
 directories {\tt \$\{SOLPSTOP\}/data.local/chords} and
 {\tt \$\{SOLPSTOP\}/data/chords} are searched in order.
+Chord files with the extension {\tt .chords} placed in the run directory
+also define the chords of the {\tt b2chords.nc} and {\tt eirenechords.nc}
+output files (Chapter~\ref{cha:b2chords}).
 
 \subsubsection{$<$chord file$>$ echor}\index{b2plot, echor}\label{sec:echor}\index{b2plot, chord plots}
 Same as {\bf chor} above, but does the line integral over the triangular grid.
