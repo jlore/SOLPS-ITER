@@ -10,9 +10,14 @@ if (-s $nreg) then
   setenv NREG `cat $nreg`
   echo Set NREG to $NREG "(based on $nreg)"
 else
-  set nnreg=`pipe_run.log | grep -a ^nnreg | head -1`
-  set NREG=$nnreg[2]
-  echo Set NREG to $NREG "(based on log file)"
+  set nnreg=`pipe_run.log | grep -a -m 1 ^nnreg`
+  if ($#nnreg >= 2) then
+    set NREG=$nnreg[2]
+    echo Set NREG to $NREG "(based on log file)"
+  else
+    set NREG=4
+    echo "No NREG file and no nnreg line in run.log; assuming NREG=$NREG"
+  endif
 endif
 set usual=""
 set usual_multi=""
@@ -263,16 +268,20 @@ rm -f ${tmpdir}GNUPLOT_COUNT ${tmpdir}gnuplot.cmd
 echo 0 > ${tmpdir}GNUPLOT_COUNT
 
 set nreg=`climb_and_look_for NREG`
-set nnreg=`pipe_run.log | grep -a ^nnreg | head -1`
+set nnreg=""
 if (-s $nreg) then
   setenv NREG `cat $nreg`
   #echo Set NREG to $NREG "(based on $nreg)"
 else
-  set NREG=$nnreg[2]
-  #echo Set NREG to $NREG "(based on log file)"
+  # scanning run.log is slow for large logs; only do it when no NREG file exists
+  set nnreg=`pipe_run.log | grep -a -m 1 ^nnreg`
+  if ($#nnreg >= 2) then
+    set NREG=$nnreg[2]
+    #echo Set NREG to $NREG "(based on log file)"
+  endif
 endif
 if (! $?NREG) set NREG = 4
-if ("X$nnreg" != "X") then
+if ($#nnreg >= 2) then
   if ($NREG != $nnreg[2]) then
     echo "NREG in file ($nnreg[2]) does not match $NREG"
     exit
