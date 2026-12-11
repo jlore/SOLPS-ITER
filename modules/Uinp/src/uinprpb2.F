@@ -247,7 +247,7 @@ c*** bcchar, bcstart, bcend, bcene, bceni, bcenk, bcpot, enepar, enipar, potpar
             iniprm(i,1,1, 7,2)=15
             iniprm(i,1,1, 8,2)=11
             iniprm(i,1,1,25,2)=15
-            rniprm(i,1,1, 9,2)=1.
+            rniprm(i,1,1, 9,2)=0.
             rniprm(i,1,1,10,2)=1.5
             rniprm(i,2,1, 9,2)=0.
             rniprm(i,2,1,10,2)=0.
@@ -328,7 +328,7 @@ c*** bcchar, bcstart, bcend, bcene, bceni, bcenk, bcpot, enepar, enipar, potpar
             iniprm(i,1,1, 7,2)=15
             iniprm(i,1,1, 8,2)=11
             iniprm(i,1,1,25,2)=15
-            rniprm(i,1,1, 9,2)=1.
+            rniprm(i,1,1, 9,2)=0.
             rniprm(i,1,1,10,2)=1.5
             rniprm(i,2,1, 9,2)=0.
             rniprm(i,2,1,10,2)=0.
