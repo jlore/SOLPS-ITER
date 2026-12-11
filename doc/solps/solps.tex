@@ -5024,8 +5024,9 @@ triangular grid regions.
 The ORNL structured branch provides the \texttt{output\_level\_ornl}
 switch in \texttt{b2mn.dat}, with default 0 and valid range 0--10.
 Level 8 enables detailed solver, iteration and transport messages.
-Level 10 also enables regional tally text and the default namelist
-echoes. Below level 10, \texttt{WRITE\_NML\_BND},
+Level 10 also enables the default namelist echoes. Regional tally text
+is written at every level, because the post-processing scripts read it
+from \texttt{run.log}. Below level 10, \texttt{WRITE\_NML\_BND},
 \texttt{WRITE\_NML\_NEUT}, \texttt{WRITE\_NML\_NUM} and
 \texttt{WRITE\_NML\_TRANSP} default to false; explicit values in the
 individual namelists take precedence. Warnings, errors, timestep timing,
