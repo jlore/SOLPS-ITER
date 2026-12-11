@@ -48,7 +48,7 @@ switch ("$ORNL_SYSTEM")
     setenv MPI_FC /usr/bin/mpif90
     setenv SOLPS_MPIRUN /usr/bin/mpirun
     alias ls 'ls --color=auto'
-    setenv NO_MANUAL
+    setenv NO_MANUAL true
 
     if ( $?SOLPS_CONDA_ROOT ) then
       set solps_conda_root = ${SOLPS_CONDA_ROOT}
@@ -211,7 +211,7 @@ switch ("$ORNL_SYSTEM")
     rehash
 
     alias ls 'ls --color=auto'
-    setenv NO_MANUAL
+    setenv NO_MANUAL true
     setenv MPI_FC mpif90
     setenv SOLPS_MPIRUN `which mpirun`
 

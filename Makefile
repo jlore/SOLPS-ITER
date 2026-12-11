@@ -921,8 +921,18 @@ b2sxdr: b25eirene sonnet-light
 	cd modules/solps4-5; ${MAKE}
 endif
 
-manual:
+# The manuals are skipped when NO_MANUAL is set, unless "manual" is named
+# explicitly on the command line.
+ifneq ($(filter manual,$(MAKECMDGOALS)),)
+_build_manual := yes
+else
 ifndef NO_MANUAL
+_build_manual := yes
+endif
+endif
+
+manual:
+ifdef _build_manual
 ifeq ($(shell [ -e ${SOLPSTOP}/doc/solps/b2cdci.F ] && echo yes || echo no ),no)
 	cd doc/solps; ${MAKE} complete
 else
@@ -930,7 +940,7 @@ else
 endif
 	cd modules/Eirene/Manual; latexmk -f -pdfdvi eirene.tex
 else
-	$(warning SOLPS-ITER and Eirene manuals will not be produced because NO_MANUAL switch is activated.)
+	$(warning SOLPS-ITER and Eirene manuals will not be produced because NO_MANUAL switch is activated. Run make manual to build them.)
 endif
 
 # prereqs runs all preliminary, non-parallel-safe steps once in order.
