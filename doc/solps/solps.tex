@@ -4948,7 +4948,7 @@ case that can be found on the among the {\tt SOLPS-ITER 3.0.10a examples} record
 \index{b2mn.dat, D+C+He example}
 \VerbatimInput[fontsize=\footnotesize]{D+C+He/b2mn.dat}
 
-To activate a coupled run, the master switch is {\tt 'b2mndr\_eirene'} which should be set to {\tt '1'}. In addition, the densities of the fluid neutral species need to be scaled down, along with the sources that affect them. This is achieved, respectively, by use of the switches {\tt 'b2mndr\_rescale\_neutrals'} and {\tt 'b2mndr\_rescale\_neutral\_sources'}. Typically, it is recommended to use a value of the order of $10^{-10}$ for scaling down the fluid neutral sources. For the fluid neutral densities, one can scale them down only on the first run, by the same amount as the sources, and then turn off the rescaling, as they are no longer being replenished.
+To activate a coupled run, the master switch is {\tt 'b2mndr\_eirene'} which should be set to {\tt '1'}. In addition, the densities of the fluid neutral species need to be scaled down, along with the sources that affect them. This is achieved, respectively, by use of the switches {\tt 'b2mndr\_rescale\_neutrals'} and {\tt 'b2mndr\_rescale\_neutrals\_sources'}. Typically, it is recommended to use a value of the order of $10^{-10}$ for scaling down the fluid neutral sources. For the fluid neutral densities, one can scale them down only on the first run, by the same amount as the sources, and then turn off the rescaling, as they are no longer being replenished.
 
 In order to attempt to improve convergence of coupled \SOLPSITER runs, currently four
 averaging schemes are available to reduce the impact of the Monte Carlo noise, which is intrinsic
@@ -7799,6 +7799,10 @@ The effect of such a model is also shown in~\cite{CosterHinM2003}.
 
 \subsection{Kinetic neutrals: B2.5-Eirene coupling}
 \index{neutral sources, coupling}\label{sec:sourcescoupling}
+
+In coupled runs, {\tt b2mndr\_rescale\_neutrals\_sources} also scales the
+fluid-neutral ionisation, electron cooling, and radiation contributions
+computed by {\tt b2stel}.
 
 The coupling procedure between the plasma fluid and Monte Carlo
 neutral parts of the SOLPS package is done by means of passing arrays in
