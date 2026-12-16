@@ -10958,6 +10958,99 @@ To impose for example a density gradient $\Phi$ with {\tt b2stbc\_BC2\_cor9 = 0.
 {\tt sna(iCv,0,is) = VBIG $\times$ fcS $\times$ ($\Phi$ $\times$ ( fcHc(1) + fcHc(2) ) $\times \cos \gamma$ + na(iCv\_internal)} and {\tt sna(iCv,1,is) = - VBIG $\times$ fcS}, where {\tt na(iCv\_internal)} is the density in the first interior cell. To get a physical source, we must have {\tt $\Phi$ $\times$ ( fcHc(1) + fcHc(2) ) $\times \cos \gamma$ + na(iCv\_internal) = na(iCv)}. This results in the correct normal gradient for skewed cells, only if there would be no gradients in the direction tangential to the boundary face. When {\tt b2stbc\_BC2\_cor9 = 1.0}, a correction term based on the vertex values is added, such that $\Phi$ is the gradient normal to the boundary, also in the presence of tangential gradients (up to the interpolation error).
 \end{sloppypar}
 
+\textbf{Implicit momentum gradient boundary condition (WG)}
+
+\begin{sloppypar}
+A gradient of the parallel velocity is imposed with \texttt{BCMOM=2}, and
+with \texttt{BCMOM=13} on faces where
+$|\texttt{fcQalf}(f,0)\,\texttt{fcBb}(f,0)/\texttt{fcBb}(f,3)|$
+is below \texttt{Qalfmin}. By default, the source that imposes this
+gradient uses the velocities of the last evaluation of the boundary
+conditions. The momentum, continuity and heat equations change the
+velocities between two evaluations, so that the gradient is then not
+exactly the imposed one. With \texttt{b2stbc\_mom\_grad\_implicit = 1}
+the boundary condition is solved together with the momentum equation
+instead. This option is experimental.
+\end{sloppypar}
+
+For a guard cell $g$, its adjacent cell $i$ and the vertices $v_1$, $v_2$
+of the boundary face $f$, the boundary source is
+\begin{equation}
+ R_g=K\left[G+u_i-a(u_{v_2}-u_{v_1})-u_g\right],
+ \qquad
+ u_v=\sum_j w_{vj}u_j.
+\end{equation}
+Here $K=\texttt{VBIG}\,\texttt{am}(s)\,n_{g,s}\,
+\texttt{fcS}(f)\,\texttt{fcHz}(f)$ is the penalty factor and $G$ the
+imposed gradient term:
+$G=\texttt{mompar}(s,b,1)\,(h_1+h_2)\,\texttt{fcQgam}(f,0)$ for
+\texttt{BCMOM=2} and $G=0$ for \texttt{BCMOM=13}, with
+$h_k=\texttt{fcHc}(f,k)$. The correction for skewed cells is
+\begin{equation}
+ a=\texttt{b2stbc\_BC2\_cor9}\;
+   \texttt{fcQgam}(f,1)\,\frac{h_1+h_2}{\texttt{fcHt}(f)}\,
+   \texttt{bcFcOr}.
+\end{equation}
+The vertex velocities $u_v$ are interpolated from the cells around the
+vertex with the weights $w_{vj}$ of \texttt{intvertex\_s}.
+
+The option changes three things.
+\begin{itemize}
+\item \emph{The residual.} At every momentum solve, \texttt{b2usmr}
+replaces $u_i$ and $u_{v_2}-u_{v_1}$ in the source by their current
+values. $K$, $a$ and $G$ keep the values of the last evaluation of the
+boundary conditions.
+\item \emph{The matrix.} \texttt{b2usmg} adds the derivatives of $R_g$
+to the matrix of the correction equation $A\,\delta u=R$:
+\begin{equation}
+ A_{gj}=-\frac{\partial R_g}{\partial u_j}
+ =K\left[\delta_{gj}-\delta_{ij}+a(w_{v_2j}-w_{v_1j})\right].
+\end{equation}
+The first term is the diagonal that is always present; the others are
+new. For the summed momentum equation, the coefficients are summed over
+the species.
+\item \emph{The other updates.} The continuity and heat equation
+updates change the velocity in the interior cells only. \texttt{b2usmi}
+then changes the guard cell velocities such that
+\begin{equation}
+ \delta u_g-\delta u_i
+   +a\sum_j(w_{v_2j}-w_{v_1j})\,\delta u_j=0,
+\end{equation}
+which leaves the mismatch of the boundary condition as it was before
+the update. The guard cell increments depend on each other through the
+vertex velocities and are found by Gauss--Seidel iteration.
+\end{itemize}
+
+The terms added to the matrix contain the large factor $K$, and with
+them the linear solver can return wrong corrections. With this option,
+every row of the momentum system is therefore divided, together with
+its right-hand side, by the largest entry of the row before the solve.
+This does not change the solution. The Rhie-Chow coefficients are
+computed beforehand and are not affected.
+
+The run stops if the scaled solve is inaccurate, that is if
+\begin{equation}
+ \max_i\frac{|(A\,\delta u-R)_i|}{(|A|\,|\delta u|+|R|)_i}>10^{-10}
+\end{equation}
+for the scaled system, or if the guard cell iteration does not reach a
+residual of $10^{-12}$ of the same kind in 200 sweeps. The latter can
+happen on strongly skewed meshes.
+
+The option does not include the variation of the density in $K$, the
+sheath branch of \texttt{BCMOM=13}, or the boundary conditions of the
+other equations. \texttt{b2stbc\_BC2\_cor9} keeps its meaning; use 1.0
+to obtain the correct normal gradient on skewed cells. When
+\texttt{b2npco\_iout} or \texttt{b2npht\_iout} is set, the velocity
+before the guard cell update is written as \texttt{ua\_before\_bc}.
+
+\begin{sloppypar}
+The test program \texttt{src/test/test\_mom\_grad\_bc.F}, built with the
+B2.5 \texttt{test} target, checks the four routines on a small
+artificial mesh. Among others, it compares the added matrix terms with
+finite differences of the boundary source. See
+\texttt{src/test/README.mom\_grad\_bc.md}.
+\end{sloppypar}
+
 %% TODO: convert all below to unstructured?
 
 In this Section, the boundaries are denoted as $S_0$ for the PFR boundaries, $S_1$ for the core boundaries, $E$ for the Eastern boundaries (right targets), $W$ for the Western boundaries (left targets), and $N$ for the outer main wall boundary.
