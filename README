@@ -47,6 +47,22 @@ for their local checkout without modifying `.gitmodules`:
 An existing `data.local/adas` cache remains available and is preferred by the
 standard SOLPS data search paths.
 
+With the ORNL gfortran configuration, CMake uses variables such as MPI_ROOT
+to find libraries when it configures EIRENE (CMake policy CMP0074), provided
+the installed CMake knows this policy. The coupled B2.5-EIRENE builds do not
+use graphics, so no graphics libraries are passed to them. The standalone
+EIRENE builds still receive the graphics libraries.
+
+A site configuration file can pass further options to the EIRENE CMake step
+by adding them to `EIRENE_CMAKE_OPTIONS`. It can also change the graphics
+libraries passed to EIRENE for individual make targets, with
+`EIRENE_GRAPHICS_LIBS` for the regular targets and `EIRENE_NOX_LIBS` for the
+nox targets, for example:
+
+    b25eirene%: EIRENE_GRAPHICS_LIBS =
+
+Both can also be set in the `.local` configuration files.
+
 Information for beginners
 =========================
 

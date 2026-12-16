@@ -55,6 +55,16 @@ LD_SONNET  = -L${SOLPSLIB} -lsonnet -lstdc++ -lC
 LIBGKS     = ${GLI_HOME}/libgks.a
 LIBGRS     = ${GR_ROOT}/libgr.a
 
+# Honor package-root hints when the CMake executable supports CMP0074.
+ORNL_CMAKE_ROOT_POLICY := $(shell cmake --help-policy CMP0074 >/dev/null 2>&1 && echo -DCMAKE_POLICY_DEFAULT_CMP0074=NEW)
+EIRENE_CMAKE_OPTIONS += ${ORNL_CMAKE_ROOT_POLICY}
+
+# Coupled EIRENE uses graphics stubs; standalone targets retain the libraries.
+b25eirene: EIRENE_GRAPHICS_LIBS =
+b25eirene%: EIRENE_GRAPHICS_LIBS =
+b25eirene: EIRENE_NOX_LIBS =
+b25eirene%: EIRENE_NOX_LIBS =
+
 #
 # Provide compiler
 #
