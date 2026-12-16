@@ -133,9 +133,7 @@ else
             geomstruc.omp = tmp(2)+1; % Same indexing as MDSPlus server
             geomstruc.sep = tmp(3)+1; % Same indexing as MDSPlus server
         end
-        if strncmp(tline,'Start tallies by region',23)
-            fgetl(frun);
-            tline = fgetl(frun);
+        if strncmp(tline,'species',7)
             tmp = textscan(tline(12:end),'%s');
             geomstruc.species = {};
             for i=1:length(tmp{1})

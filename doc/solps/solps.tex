@@ -1700,7 +1700,7 @@ rm GNUPLOT_COUNT gnuplot.*data
   \item[fhtyreg]\index{fhtyreg} Plots the total energy flow across important $y$-directed surfaces in {\tt B2.5}.
   \item[fluid\_fluxes \#1 \#2]\index{fluid\_fluxes} Plots the sum of fluid fluxes for species numbers varying from \#1 to \#2 (respective defaults are 0 and 1). Also exists as a Python script. Fluxes into the domain are shown as negative values, fluxes out of the domain as positive values.
   \item[fluxt \#1]\index{fluxt}\index{b2mod\_dimensions.F} Gives the flux strength for the first \#1 {\tt Eirene} strata. The default value is all the strata, as read from the {\tt b2.neutrals.parameters} file, or if not present, the {\tt \$\{SOLPSTOP\}/modules/B2.5/src\allowbreak/modules.local/b2mod\_dimensions.F} file, or if not present, the {\tt \$\{SOLPSTOP\}/modules/B2.5\allowbreak /src/modules/b2mod\_dimensions.F} file.
-  \item[get\_solps\_fluids]\index{get\_solps\_fluids} A utility script to obtain the list of fluid species labels from the {\tt run.log} file.
+  \item[get\_solps\_fluids]\index{get\_solps\_fluids} A utility script to obtain fluid species labels from {\tt SOLPS\_FLUIDS}, or from log or NetCDF tally metadata through {\tt pipe\_tallies}.
   \item[groups\_species]\index{groups\_species} Obtains the ordered numbers of species contained in each isonuclear sequence.
   \item[ingest\_simulation\_to\_SimDB]\index{ingest\_simulation\_to\_SimDB} Script to publish a simulation result to a {\tt SimDB} public database.
   \item[internal\_energy\_balance]\index{internal\_energy\_balance} Outputs the energy balance tallies.
@@ -1710,6 +1710,28 @@ rm GNUPLOT_COUNT gnuplot.*data
   \item[mtv\_3d\_f]\index{mtv\_3d\_f} Plots the time evolution of the profile of the flux of a {\tt CDF} quantity (Appendix~\ref{cha:b2time}) along the targets.
   \item[mtv\_3d\_nf]\index{mtv\_3d\_nf} Plots the time evolution of the profile of a {\tt CDF} quantity (Appendix~\ref{cha:b2time}) along both targets side by side.
   \item[mtv\_3d\_t]\index{mtv\_3d\_t} Plots the time evolution of the profile of the a {\tt CDF} quantity (Appendix~\ref{cha:b2time}) along the targets.
+  \item[pipe\_tallies fields...]\index{pipe\_tallies} Reads complete regional
+    tally records from the current \texttt{run.log} or \texttt{run.log.gz}.
+    If the requested numerical fields are absent, reads
+    \texttt{b2mn.exe.dir/b2tallies.nc}, or \texttt{b2tallies.nc} when the
+    execution-directory file is absent. Requires Python 3; the NetCDF path
+    additionally requires \texttt{netCDF4} and \texttt{numpy}.
+    The output uses the text tally conventions, including region-fastest
+    species arrays and integrated density and temperature quantities.
+    Fields are emitted in the requested order. For example,
+    \texttt{pipe\_tallies tereg nereg volreg} supplies the existing
+    temperature-plot calculation. \texttt{--metadata} prints only region
+    counts and species names; with field arguments it also checks that
+    those fields are available. \texttt{--source log} and
+    \texttt{--source nc} select a source explicitly. When \texttt{LAST10}
+    is set, the reader uses \texttt{run.log.last10} or the last ten saved
+    NetCDF records. It reports an error if the requested data are unavailable.
+    Density and temperature plots, the \texttt{rsanareg} and
+    \texttt{rsanareg\_region} families, and the \texttt{fhpxreg} and
+    \texttt{fhpyreg} families use this reader, including their symlink names.
+    Conservation scripts that need additional log messages still require
+    regional tally text. Source selection does not combine histories from
+    the log and NetCDF files; their lengths can differ after continuation.
   \item[nareg \#1]\index{nareg} Shows averaged density per region for species \#1.
   \item[nareg\_species \#1]\index{nareg\_species} Shows averaged density per species for region \#1.
   \item[nereg]\index{nereg} Shows averaged electron density per region.
@@ -5023,17 +5045,45 @@ triangular grid regions.
 
 The ORNL structured branch provides the \texttt{output\_level\_ornl}
 switch in \texttt{b2mn.dat}, with default 0 and valid range 0--10.
-Level 8 enables detailed solver, iteration and transport messages.
-Level 10 also enables the default namelist echoes. Regional tally text
-is written at every level, because the post-processing scripts read it
-from \texttt{run.log}. Below level 10, \texttt{WRITE\_NML\_BND},
-\texttt{WRITE\_NML\_NEUT}, \texttt{WRITE\_NML\_NUM} and
-\texttt{WRITE\_NML\_TRANSP} default to false; explicit values in the
-individual namelists take precedence. Warnings, errors, timestep timing,
+Level 1 enables numerical regional tally tables in \texttt{run.log}.
+Region counts, species names and initial ionisation potentials remain
+available at level 0. The plotting families supported by
+\texttt{pipe\_tallies} can read \texttt{b2tallies.nc} instead; use
+\texttt{tallies\_netcdf=1} to retain these data with quiet text output.
+Level 5 enables detailed EIRENE target and recycling-source flux tables,
+surface-resolved pumped-flux tables, MPI work-distribution tables and
+optimisation bookkeeping, per-stratum CPU-time allocation tables, and
+informational boundary-condition descriptions.
+Level 8 enables detailed solver, iteration and transport messages, EIRENE
+source and rescaling reports, BGK exchange tables, tally-index and rank-group
+diagnostics, and routine-call and plasma-derivative bookkeeping messages.
+Solver allocation and workspace-size reports, ILUTERN matrix-size reports
+and NetCDF time-record bookkeeping messages also require level 8, as do
+interpolated transport-profile echoes, default topology settings and
+topology-detection notices, gas-puff
+and recombination-source bookkeeping, EIRENE cycle banners and counters,
+successful restart-file checks, \texttt{fort.44} and \texttt{fort.46}
+write announcements, random-seed details, atomic-reaction metadata and
+routine source-weight updates.
+The user-corrected \texttt{jxi}, \texttt{jxa} and \texttt{jsep} metadata
+remain available at every level for \texttt{get\_parm.bpl}.
+Level 10 also enables the default namelist echoes.
+Below level 10, \texttt{WRITE\_NML\_BND},
+\texttt{WRITE\_NML\_NEUT}, \texttt{WRITE\_NML\_NUM},
+\texttt{WRITE\_NML\_TRANSP} and \texttt{WRITE\_NML\_USER} default to
+false; explicit values in the individual namelists take precedence.
+The \texttt{WRITE\_NML\_TRANSP} flag in \texttt{b2.transport.parameters}
+controls both that namelist and the transport input-file namelist.
+Interpolated transport-profile echoes follow level 8 independently.
+The \texttt{WRITE\_NML\_USER} flag in \texttt{b2.user.parameters}
+controls the user namelist echo when user diagnostics are initialised.
+Warnings, errors, timestep timing,
 explicitly requested solver timing and convergence monitoring remain
 available at every level. All tally calculations and existing NetCDF
-and trace output are retained. This switch does not control EIRENE
-output or change numerical or physical settings.
+and trace output are retained. Aggregate coupling balances, pumped-flux
+totals, BGK residuals, compact MPI timing estimates and short-cycle stop
+messages retain their existing conditions. Explicit EIRENE trace flags
+remain independent. Numerical and physical settings are unchanged.
 
 \index{fort.44}\index{fort.46}\index{fort.44\_aver}\index{fort.46\_aver}
 

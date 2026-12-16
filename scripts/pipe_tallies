@@ -1,0 +1,188 @@
+#!/usr/bin/env python3
+"""Read regional tallies in the text format used by SOLPS plotting scripts."""
+
+import argparse
+import gzip
+import itertools
+import os
+from pathlib import Path
+import sys
+
+
+ELEMENTARY_CHARGE = 1.602176634e-19
+START = "Start tallies by region"
+END = "End tallies by region"
+HEADERS = ("nnreg", "species")
+
+
+def log_lines(path):
+    """Join the continuation rows produced by NO_LONG_LINES builds."""
+    opener = gzip.open if path.suffix == ".gz" else open
+    with opener(path, "rt", errors="replace") as stream:
+        previous = ""
+        for line in stream:
+            line = line.rstrip()
+            if line.startswith("+"):
+                previous += " " + line[1:].lstrip()
+            else:
+                if previous:
+                    yield previous
+                previous = line
+        if previous:
+            yield previous
+
+
+def log_records(path, fields):
+    """Yield complete records; a metadata-only request needs no numeric rows."""
+    headers = {}
+    record = None
+    for line in log_lines(path):
+        words = line.split()
+        if not words:
+            continue
+        name = words[0]
+        if line == START:
+            record = {}
+        elif name in HEADERS:
+            headers[name] = line
+            if not fields and all(key in headers for key in HEADERS):
+                yield headers.copy(), {}
+                return
+        elif line == END:
+            if (record is not None and all(key in headers for key in HEADERS)
+                    and all(field in record for field in fields)):
+                yield headers.copy(), record
+            record = None
+        elif record is not None and name in fields and len(words) > 1:
+            record[name] = line
+
+
+def nc_records(path, fields, last10):
+    """Restore the integrated text quantities from averaged NetCDF values."""
+    try:
+        import netCDF4
+        import numpy as np
+    except ImportError as error:
+        raise ValueError("NetCDF fallback requires Python netCDF4 and numpy") from error
+
+    with netCDF4.Dataset(path) as data:
+        sizes = {name: len(data.dimensions[name]) for name in
+                 ("vreg", "xreg", "yreg", "ns", "time")}
+        species = netCDF4.chartostring(data.variables["species"][:])
+        headers = {
+            "nnreg": "nnreg " + " ".join(str(sizes[name] - 1)
+                                         for name in ("vreg", "xreg", "yreg")),
+            "species": "species " + str(sizes["ns"]) + " "
+                       + " ".join(str(name).strip() for name in species),
+        }
+        if not fields:
+            yield headers, {}
+            return
+
+        required = set(fields)
+        for field in fields:
+            if field in ("nareg", "nereg", "ne2reg", "nireg", "poreg"):
+                required.add("volreg")
+            elif field in ("tereg", "tireg"):
+                required.update(("volreg", "nereg" if field == "tereg" else "nireg"))
+        missing = required.difference(data.variables)
+        if missing:
+            raise ValueError(str(path) + " lacks required tallies: " + ", ".join(sorted(missing)))
+        for name in required:
+            dims = data.variables[name].dimensions
+            if dims not in (("time", "vreg"), ("time", "xreg"), ("time", "yreg"),
+                            ("time", "ns", "vreg"), ("time", "ns", "xreg"),
+                            ("time", "ns", "yreg")):
+                raise ValueError("Unsupported tally dimensions for " + name + ": " + str(dims))
+
+        first = max(0, sizes["time"] - 10) if last10 else 0
+        for index in range(first, sizes["time"]):
+            values = {name: data.variables[name][index] for name in required}
+            # The final record can be incomplete while the solver is writing.
+            if any(np.ma.is_masked(value) for value in values.values()):
+                continue
+            record = {}
+            for field in fields:
+                value = values[field]
+                if field in ("nareg", "nereg", "ne2reg", "nireg", "poreg"):
+                    value = value * values["volreg"]
+                elif field in ("tereg", "tireg"):
+                    density = "nereg" if field == "tereg" else "nireg"
+                    value = value * values[density] * values["volreg"] * ELEMENTARY_CHARGE
+                # The region index varies fastest in the Fortran text output.
+                record[field] = field + " " + " ".join(
+                    "{:.12e}".format(number) for number in np.asarray(value).ravel())
+            yield headers, record
+
+
+def records(fields, source):
+    """Select one source without mixing log and NetCDF histories."""
+    last10 = "LAST10" in os.environ
+    if source != "nc":
+        paths = [Path("run.log.last10")] if last10 else [Path("run.log"), Path("run.log.gz")]
+        paths = [path for path in paths if path.is_file()]
+        if paths:
+            path = max(paths, key=lambda item: item.stat().st_mtime)
+            stream = log_records(path, fields)
+            try:
+                first = next(stream, None)
+                if first is not None:
+                    yield from itertools.chain((first,), stream)
+                    return
+            finally:
+                stream.close()
+        if source == "log":
+            raise ValueError("No complete log tallies found for: " + ", ".join(fields or HEADERS))
+
+    # A file in the execution directory takes precedence during a live run.
+    path = Path("b2mn.exe.dir/b2tallies.nc")
+    if not path.is_file():
+        path = Path("b2tallies.nc")
+    if not path.is_file():
+        raise ValueError("No requested log tallies or b2tallies.nc found. "
+                         "Enable tallies_netcdf=1 or output_level_ornl>=1 for subsequent runs.")
+    stream = nc_records(path, fields, last10)
+    try:
+        first = next(stream, None)
+        if first is None:
+            raise ValueError("No complete tally records found in " + str(path))
+        yield from itertools.chain((first,), stream)
+    finally:
+        stream.close()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("fields", nargs="*", help="required tally labels, in output order")
+    parser.add_argument("--metadata", action="store_true", help="print only nnreg and species")
+    parser.add_argument("--source", choices=("auto", "log", "nc"), default="auto",
+                        help="select log tallies or NetCDF (default: log, then NetCDF)")
+    args = parser.parse_args()
+    if not args.fields and not args.metadata:
+        parser.error("specify tally labels or --metadata")
+    stream = records(args.fields, args.source)
+    try:
+        for headers, record in stream:
+            if args.metadata:
+                for name in HEADERS:
+                    print(headers[name])
+                return
+            print(START)
+            for name in HEADERS:
+                print(headers[name])
+            for field in args.fields:
+                print(record[field])
+            print(END)
+    finally:
+        stream.close()
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except BrokenPipeError:
+        # Metadata consumers commonly stop reading after the first header.
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+    except (OSError, ValueError, KeyError, RuntimeError) as error:
+        print("pipe_tallies: " + str(error), file=sys.stderr)
+        sys.exit(1)

@@ -71,7 +71,8 @@ switch ($text)
     echo invalid quantity $text
     exit
 endsw
-set nnreg=`pipe_run.log | grep -a ^nnreg | head -1`
+set nnreg=`pipe_tallies --metadata $text | grep -a ^nnreg`
+if ($#nnreg != 4) exit 1
 set vreg=$nnreg[2]
 set xreg=$nnreg[3]
 set yreg=$nnreg[4]
@@ -85,7 +86,7 @@ if (-s $solps_fluids) then
   echo Set SOLPS_FLUIDS to $SOLPS_FLUIDS "(based on $solps_fluids)"
 else
   setenv SOLPS_FLUIDS "`get_solps_fluids`"
-  echo Set SOLPS_FLUIDS to $SOLPS_FLUIDS "(based on log file)"
+  echo Set SOLPS_FLUIDS to $SOLPS_FLUIDS "(based on tally metadata)"
 endif
 set nplts=`echo $SOLPS_FLUIDS | wc -w`
 @ nplts += 1
@@ -106,7 +107,7 @@ else
   set tmpdir=""
 endif
 setenv PLOT_FROM_FILE "gnuplot.temp"
-pipe_run.log | \
+pipe_tallies $text | \
   grep -a "^$text " | \
   awk '{sum=0;for (i='$region'+2;i<=NF;i+='$vregP') {sum+=$i;printf "%g ",$i};printf "%g\n",sum}' | \
   nl   >! ${tmpdir}PLOT_FROM_FILE
