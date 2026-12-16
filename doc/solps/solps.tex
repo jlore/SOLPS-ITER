@@ -7,7 +7,7 @@
 % whole page) to absorb any real shortfall like \raggedbottom would, but
 % avoids tripping longtable's \vsplit "Infinite glue shrinkage found in box
 % being split" warning -- and, unlike \flushbottom (no bottom slack at all),
-% doesn't force every page to fill exactly, so it avoids the "Underfull
+% does not force every page to fill exactly, so it avoids the "Underfull
 % \vbox (badness 10000) ... \output is active" warnings \flushbottom caused.
 \def\@textbottom{\vskip \z@ \@plus \textheight\relax}
 \makeatother
@@ -853,6 +853,7 @@ SOLPSTOP
 |   +---ITER.ifort64
 +---runs
 +---SETUP
++---tools
 \end{verbatim}
 
 In order to set up the appropriate environment variables and aliases, the command
@@ -1994,6 +1995,24 @@ post-processing or analysis scripts are now placed within the
 {\tt \$\{SOLPSTOP\}\allowbreak /scripts} directory. Please refer to the appropriate sections
 above for more details.
 
+\newpage\section{tools}
+\index{tools}
+
+The {\tt tools} directory ships two standalone Python packages for
+working with this distribution: {\tt solps-reader}, which reads the
+solver output files ({\tt fort.44}, {\tt fort.46}, the {\tt b2*.nc}
+monitors, {\tt b2fstate} and the {\tt b2fplasma} family) and builds
+a catalog of run directories, and {\tt askthedocs}, a ranked search
+over the manuals, the dated {\tt doc/LOG} change log, the
+{\tt b2mn.dat} switch inventory, and the {\tt B2.5} and {\tt Eirene} Fortran
+source. Both are installed from the repository folder with one
+command each; the {\tt README} file in the {\tt tools} directory and
+the documentation beside each package describe setup and use. The
+{\tt askthedocs} index needs a Python whose SQLite includes the
+FTS5 extension (on Linux {\tt x86\_64}, on Python 3.14 and older, a
+fallback wheel installs automatically with the package; the {\tt README}
+names the remedies for every other case).
+
 \chapter{Running the standalone version of B2.5}
 \label{cha:standaloneb2}
 
@@ -3072,7 +3091,18 @@ which contains
   {\tt real}, the basic time at which a switch is to be made to a new
   boundary input file, in $s$
 \item[LCBS]\index{LCBS} {\tt integer array, length NBC}, indices of the core boundary
-  segments in {\tt B2} and {\tt B2.5} for passing to {\tt Eirene}
+  segments in {\tt B2} and {\tt B2.5} for passing to {\tt Eirene}.
+  South boundaries whose cells all lie on closed flux surfaces are core
+  boundaries, and are added to {\tt LCBS} automatically if not listed.
+  On a single-region grid without closed flux surfaces (linear or slab
+  case), a core boundary can only be obtained by declaring it in
+  {\tt LCBS}, and only the first south boundary of the namelist
+  with {\tt BCCHAR='S'} can be declared in this way.
+  This artificial core boundary is then treated
+  as a core boundary everywhere one is required or used: boundary
+  conditions restricted to core boundaries (e.g. {\tt BCMOM=15},
+  {\tt BCPOT=12}), core averages, feedback, {\tt Eirene} core recycling
+  and the particle balance
 \item[CON\_FN]\index{CON\_FN} {\tt character*256 array of length NS * NBC}, list of files for specifying the profile for {\tt BCCON = 28} and {\tt 30} or {\tt BCMOM = 19}. The format is a plain text file in which the first line is the number of data points and then two columns with information about the coordinate (in $m$) and the profile value. The number of data values is unrelated with the number of grid elements as the profile is interpolated to the boundary.
 \item[MOM\_FN]\index{MOM\_FN} {\tt character*256 array of length NS * NBC}, list of files for specifying the profile for {\tt BCMOM = 18}, {\tt 19}, or {\tt 21}. Same format as {\tt CON\_FN}.
 \item[ENE\_FN]\index{ENE\_FN} {\tt character*256 array of length NBC}, list of files for specifying the profile for {\tt BCENE = 23}. Same format as {\tt CON\_FN}.
@@ -6291,6 +6321,7 @@ where {\tt case} is the name of the just saved case (without the
 files named {\tt dg.*} in the {\tt Carre} run directory.
 
 The {\tt lns} script establishes a series of symbolic links from the {\tt DivGeo} output files to some files with standardized names on which other parts of the workflow rely. It also copies the {\tt case.trg} target and {\tt case.str} structure description files to the {\tt \$\{DGSONNETMASK\}} directory (with default value {\tt \$\{DG\}/device/\$\{DEVICE\}} or {\tt \$\{DG\}/device/\allowbreak \$\{DEVICE\}/\$\{USER\}} for central installation).
+All these links use relative paths: those in the current directory point to the case files themselves, and those in {\tt \$\{DGSONNETMASK\}} ({\tt struct.snn}, {\tt targets.snn} and {\tt equilibr.snn}) point to the copies made there, so both directories can be moved or copied without breaking the links.
 
 Then you will probably want to generate the grid --- this is described
 in the next chapter.  After the grid has been created, you can import
