@@ -19,8 +19,8 @@
 	branch = develop
 [submodule "Eirene"]
 	path = modules/Eirene
-	url = git@github.com:iterorganization/EIRENE.git
-	branch = develop
+	url = git@github.com:jlore/EIRENE.git
+	branch = SOLPS_develop-ornl
 [submodule "ADAS"]
 	path = modules/adas
 	url = ssh://git@git.iter.org/imex/amns-adas.git
