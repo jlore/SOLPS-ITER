@@ -15720,11 +15720,13 @@ fo3dtr \index{fo3dtr}\index{b2time.nc, fo3dtr} & poloidal total ion flux, outboa
 Additional multi-dimensional writes to {\tt b2time.nc} can be made using the {\tt b2mwti\_2dwrite} switch.
 If set to {\tt 1}, then a few 2D arrays ($n_e$, $T_e$, $T_i$) are output with each write to {\tt b2time.nc}. If set
 to {\tt 2}, then additional quantities such as fluxes are added, see below Table
-\ref{tab:5db2time}.
+\ref{tab:5db2time}. In the ORNL branch, {\tt 3} adds the parallel velocity, the
+bremsstrahlung loss and, in coupled runs, the $H_\alpha$ emissivity and the
+EIRENE radiation resolved by stratum.
 
 In the ORNL branch, coupled runs also write {\tt tflux} for any nonzero
 {\tt b2mwti\_2dwrite} value. Values $-1$ and $-2$ select only this extra
-stratum history; values 1 and 2 include the additional EIRENE fields listed
+stratum history; values 1 to 3 include the additional EIRENE fields listed
 below. Only active species and enabled density tallies are written, with
 triangle fields omitted for a mesh without triangles. These are the current
 EIRENE estimates, not the time-averaged neutral densities.
@@ -15735,6 +15737,11 @@ densities written to {\tt eirenemovies.nc}. Their Fortran dimension order is
 (species, triangle, time). Radiation uses (B2 x, B2 y, species, time),
 including B2 guard cells, and sums all source strata. {\tt tflux} uses
 (stratum, time), in the order of {\tt b2.neutrals.parameters}.
+The stratum-resolved radiation written for value 3 uses
+(B2 x, B2 y, species, EIRENE stratum, time). {\tt ha2d} is zero unless the
+EIRENE input requests the emissivity. {\tt ua2d} and {\tt rqbrm2d} are
+defined only when {\tt b2time.nc} is created, so they cannot be added when
+appending to a history written with a lower value.
 When appending to an existing history, absent optional fields are added and
 their earlier records remain NetCDF fill values. Existing field dimensions
 must match the current case.
@@ -15761,7 +15768,7 @@ must match the current case.
     edena, edenm & ORNL atom/molecule energy density on EIRENE triangles & $eV\,cm^{-3}$ \\
     eneutrad, emolrad, eionrad & ORNL atom/molecule/test-ion radiation per B2 cell & $W$ \\
   \hline
-  \multicolumn{3}{|c|}{and if {\tt b2mwti\_2dwrite} = 2} \\
+  \multicolumn{3}{|c|}{and if {\tt b2mwti\_2dwrite} $\ge$ 2} \\
   \hline
     po2d \index{po2d}\index{b2time.nc, po2d} & electric potential & $V$ \\
     kin2d \index{kin2d}\index{b2time.nc, kin2d} & parallel kinetic energy & $J$ \\
@@ -15777,6 +15784,13 @@ must match the current case.
     fhi2d \index{fhi2d}\index{b2time.nc, fhi2d} & Ion heat flux & $W$ \\
     fch2d \index{fch2d}\index{b2time.nc, fch2d} & Electric crrent & $A$ \\
     fna2d \index{fna2d}\index{b2time.nc, fna2d} & Particle flux & $s^{-1}$ \\
+  \hline
+  \multicolumn{3}{|c|}{and if {\tt b2mwti\_2dwrite} = 3 (ORNL)} \\
+  \hline
+    ua2d \index{ua2d}\index{b2time.nc, ua2d} & parallel velocity (for each fluid species) & $m.s^{-1}$ \\
+    rqbrm2d \index{rqbrm2d}\index{b2time.nc, rqbrm2d} & Bremsstrahlung loss rate & $W$ \\
+    ha2d \index{ha2d}\index{b2time.nc, ha2d} & $H_\alpha$ emissivity from atoms and molecules & $photons.m^{-3}.s^{-1}$ \\
+    eneutrad\_strat, emolrad\_strat, eionrad\_strat & atom/molecule/test-ion radiation per B2 cell by EIRENE stratum & $W$ \\
   \hline
   \caption{Multi-dimensional time-dependent quantities stored in b2time.nc}
   \label{tab:5db2time}
