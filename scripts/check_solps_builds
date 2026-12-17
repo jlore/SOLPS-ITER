@@ -1,0 +1,75 @@
+#!/bin/sh
+# check_solps_builds (ORNL)
+#
+# Reports the state of every b2mn.exe build in a SOLPS-ITER tree: when it was
+# built and whether sources have changed since.  It also shows which build
+# flavour is selected in the calling shell, because set_openmp, set_mpi and
+# set_debug change what "make all" builds and what b2run runs.
+#
+# Usage: check_solps_builds [top directory of a SOLPS-ITER tree]
+#        Without an argument it checks the tree this script belongs to.
+#
+# A build is STALE when a source file is newer than its b2mn.exe.  B2.5
+# sources are checked for every build, Eirene sources for the coupled builds
+# as well.  Changes to Makefiles and configuration files are not looked at.
+# Nothing is built or modified.
+
+if [ $# -gt 0 ]; then top=$1; else top=$(dirname "$0")/..; fi
+top=$(cd "$top" 2>/dev/null && pwd)
+b25=$top/modules/B2.5
+eir=$top/modules/Eirene
+if [ -z "$top" ] || [ ! -d "$b25/builds" ]; then
+  echo "check_solps_builds: no modules/B2.5/builds directory in ${top:-$1}" >&2
+  exit 1
+fi
+
+commit() { git -C "$1" rev-parse --short=8 HEAD 2>/dev/null || echo unknown; }
+changed() { git --no-optional-locks -C "$1" status --short -- src 2>/dev/null | grep -vc '^??'; }
+newer() {
+  find "$1/src" -newer "$2" -type f \
+       \( -name '*.F' -o -name '*.F90' -o -name '*.f' -o -name '*.f90' \
+          -o -name '*.h' -o -name '*.inc' -o -name '*.cxx' \) \
+       -not -path '*/test/*' -not -path '*/documentation/*' 2>/dev/null | wc -l
+}
+
+echo "Tree    : $top"
+echo "Sources : top $(commit "$top"), B2.5 $(commit "$b25"), Eirene $(commit "$eir");" \
+     "uncommitted source files: $(( $(changed "$b25") + $(changed "$eir") ))"
+
+# The flavour a run or build from this shell uses, as in runs/Makefile
+flavour=${SOLPS_OPENMP:+.openmp}${SOLPS_MPI:+.mpi}${USE_IMPGYRO:+.ig}${SOLPS_DEBUG:+.debug}
+if [ -n "$HOST_NAME" ] && [ -n "$COMPILER" ]; then
+  selected=$HOST_NAME.$COMPILER$flavour
+  echo "Shell   : selects $selected (builds marked *)"
+  if [ -n "$flavour" ]; then
+    echo "          In this shell \"make all\" builds the $flavour flavour, not the serial one."
+    echo "          Use unset_openmp, unset_mpi and unset_debug before building every flavour."
+  fi
+else
+  selected=
+  echo "Shell   : SOLPS environment not set; source setup.csh to see which builds it selects"
+fi
+echo
+
+printf '  %-46s %-17s %-6s %s\n' "build" "b2mn.exe built" "newer" "status"
+for dir in "$b25"/builds/standalone.* "$b25"/builds/couple_SOLPS-ITER.*; do
+  [ -d "$dir" ] || continue
+  name=${dir##*/}
+  mark=' '
+  case $name in
+    standalone."$selected"|couple_SOLPS-ITER."$selected") mark='*' ;;
+  esac
+  exe=$dir/b2mn.exe
+  if [ ! -f "$exe" ]; then
+    printf '%s %-46s %-17s %-6s %s\n' "$mark" "$name" "-" "-" "NO EXECUTABLE"
+    continue
+  fi
+  n=$(newer "$b25" "$exe")
+  case $name in
+    couple_*) n=$(( n + $(newer "$eir" "$exe") )) ;;
+  esac
+  if [ "$n" -eq 0 ]; then status=current; else status=STALE; fi
+  printf '%s %-46s %-17s %-6s %s\n' "$mark" "$name" "$(date -r "$exe" '+%Y-%m-%d %H:%M')" "$n" "$status"
+done
+echo
+echo "newer = source files changed after b2mn.exe was built"
