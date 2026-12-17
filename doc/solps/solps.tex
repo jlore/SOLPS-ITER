@@ -3653,6 +3653,135 @@ The results of these imported source profiles can be visualised in
 
 \VerbatimInput[fontsize=\footnotesize]{b2.sources.profile}
 
+\subsubsection{Cell-integrated two-dimensional sources (ORNL)}
+
+Setting {\tt b2sral\_inputfile=2} applies an electron heat source and
+particle sources that are given cell by cell on the structured mesh.
+The map files are named in the {\tt profile} namelist of
+{\tt b2.sources.profile}:
+\begin{verbatim}
+&profile
+  read_she0_2d = .true.
+  she0_2d_filename = 'electron_heating.dat'
+  read_sna0_2d = .true.
+  sna0_2d_filename = 'particle_sources.dat'
+/
+\end{verbatim}
+Both logical switches default to {\tt .false.}, and a map that is not
+selected needs no file. The default file names are {\tt she0\_2d.dummy}
+and {\tt sna0\_2d.dummy}. The radial and axial profiles of mode~1 and
+{\tt divheat} are not applied in mode~2; if the namelist sets them, a
+warning is printed. Values of {\tt b2sral\_inputfile} other than 0, 1
+and~2 stop the run.
+
+\paragraph{Map files}
+\begin{itemize}
+\item The electron heat file has no header. It holds {\tt ny+2} rows of
+  {\tt nx+2} values. The rows are {\tt iy=-1:ny}, and the values in a
+  row are {\tt ix=-1:nx}.
+\item The particle file holds {\tt ns} such blocks, one after the
+  other, for species {\tt 0:ns-1}. Every species needs its block, so
+  an unused species is written as zeros.
+\item Values are totals per cell: watts in the heat map, particles per
+  second in the particle map. They are not multiplied by the cell
+  volume.
+\item A negative value is a sink. The sources are explicit; no
+  linearised part is supplied.
+\item This input gives no momentum, ion heat, charge or non-ambipolar
+  electron source.
+\end{itemize}
+
+\paragraph{Guard cells}
+The guard cells are part of the map, but their values are ignored: no
+source is applied in a guard cell, whatever the file holds there. A
+source in a guard cell would act on the boundary condition and not on
+the plasma. This includes the internal guard cells of a double-null
+mesh. Dead cells are set to zero as for all sources, as chosen by
+{\tt b2xzdd\_zero\_dead\_and\_core}.
+
+\paragraph{Number format}
+\begin{itemize}
+\item A row holds exactly {\tt nx+2} finite numbers, separated by
+  spaces, tabs or commas. A comma after the last value is allowed.
+\item The Fortran repeat form {\tt count*value} is accepted, for
+  example {\tt 98*0}.
+\item An exponent needs its letter: {\tt 1e-5} or {\tt 1d-5}, not
+  {\tt 1-5}.
+\item Blank lines may separate rows and species blocks.
+\item An empty field (two commas in sequence), a slash, a short or long
+  row, a missing row and extra data all stop the run, with a message
+  that gives the row and species.
+\item A row must be shorter than {\tt 128*(nx+2)} characters.
+\end{itemize}
+
+\paragraph{Output}
+\begin{sloppypar}
+The totals that were applied are printed to the log each time a profile
+namelist is read. From {\tt output\_level\_ornl=8} they are printed on
+every time step. The totals and the external-source arrays in the
+balance output hold the sources that were applied, without the guard
+cells and the dead cells.
+\end{sloppypar}
+
+\paragraph{Changing a map during a run}
+The map files are read again at every source evaluation, so a map that
+is replaced while the code runs takes effect at the next evaluation.
+Replace the complete file, for example by renaming a finished copy;
+do not write into a file that the solver may be reading. Maps are
+looked for in the run directory and then in {\tt baserun}, as for other
+input files. A replaced map is not announced in the log below
+{\tt output\_level\_ornl=8}.
+
+\paragraph{Scheduled changes}
+The namelist is read at the start of the run and at each scheduled
+change.
+\begin{sloppypar}
+\begin{itemize}
+\item \emph{Static maps:} leave out the time entries.
+\item \emph{Sequence:} {\tt sources\_time\_switch} is the simulation
+  time in seconds at which the namelist in {\tt sources\_filename} is
+  read. That namelist can select other maps and give the next switch
+  time and file. The map selections and the period are kept from one
+  namelist to the next. The switch time and the next file name are
+  not: the last namelist of a sequence gives neither.
+\item \emph{Periodic sequence:} set {\tt sources\_time\_mod} to the
+  period in seconds in {\tt b2.sources.profile}. Switch times then
+  count from the start of each period. They must increase along the
+  sequence and must not exceed the period, and the period must not
+  change within the sequence. Every period starts again from
+  {\tt b2.sources.profile}, also when a time step skips periods.
+\item \emph{Restart:} the code reads through the sequence from
+  {\tt b2.sources.profile} up to the current time, or the current
+  phase of the period, so the maps of that time are applied.
+\item \emph{Timing:} a namelist is read at the first source evaluation
+  at or after its switch time. The simulation time is a sum of time
+  steps, so a switch time equal to a step time can take effect one
+  step later. Put switch times between step times where this matters.
+\end{itemize}
+\end{sloppypar}
+
+\paragraph{Limits}
+\begin{itemize}
+\item A map is valid only for the mesh and species list it was made
+  for. Do not reuse it by index after a mesh refinement or a change of
+  topology or species.
+\item {\tt b2yt} does not convert maps. When the mesh and the species
+  stay the same, it lists the namelists and maps in {\tt b2yt.files}
+  as unchanged. When a case that uses maps is converted to a new mesh
+  or species set, it stops; make new maps for the converted case.
+\item When a case is copied or archived, copy every map and every
+  scheduled namelist with it, keeping their relative paths. The usual
+  input-file lists do not know these file names.
+\end{itemize}
+
+\paragraph{Checks}
+{\tt modules/B2.5/src/test/check\_source\_input\_2d.py} tests the map
+reader, the guard-cell and dead-cell zeroing, the printed totals and
+the error handling without running a plasma simulation. It needs an
+existing B2.5 build directory, given with {\tt --build}. See
+{\tt src/test/README.source\_input\_2d.md} in B2.5 for the options and
+for what these checks do not cover.
+
 \subsection{b2.neutrals.parameters}
 \index{b2.neutrals.parameters}\label{lab:b2:neutrals:parameters}
 
