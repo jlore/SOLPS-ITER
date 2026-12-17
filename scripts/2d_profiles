@@ -10,13 +10,13 @@ if (-s $nreg) then
   setenv NREG `cat $nreg`
   echo Set NREG to $NREG "(based on $nreg)"
 else
-  set nnreg=`pipe_run.log | grep -a -m 1 ^nnreg`
+  set nnreg=`sh -c 'pipe_tallies --metadata 2>/dev/null' | grep -a -m 1 ^nnreg`
   if ($#nnreg >= 2) then
     set NREG=$nnreg[2]
-    echo Set NREG to $NREG "(based on log file)"
+    echo Set NREG to $NREG "(based on tallies)"
   else
     set NREG=4
-    echo "No NREG file and no nnreg line in run.log; assuming NREG=$NREG"
+    echo "No NREG file and no nnreg in the tallies; assuming NREG=$NREG"
   endif
 endif
 set usual=""
@@ -273,11 +273,11 @@ if (-s $nreg) then
   setenv NREG `cat $nreg`
   #echo Set NREG to $NREG "(based on $nreg)"
 else
-  # scanning run.log is slow for large logs; only do it when no NREG file exists
-  set nnreg=`pipe_run.log | grep -a -m 1 ^nnreg`
+  # take the region count from the tallies (b2tallies.nc or the log) when no NREG file exists
+  set nnreg=`sh -c 'pipe_tallies --metadata 2>/dev/null' | grep -a -m 1 ^nnreg`
   if ($#nnreg >= 2) then
     set NREG=$nnreg[2]
-    #echo Set NREG to $NREG "(based on log file)"
+    #echo Set NREG to $NREG "(based on tallies)"
   endif
 endif
 if (! $?NREG) set NREG = 4
