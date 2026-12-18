@@ -5740,6 +5740,50 @@ The waveform uses the code value of $\pi$.
 The {\tt b2yt} converter preserves both power controls when rewriting the
 boundary namelist.
 
+\section{ORNL time-dependent particle flux}
+\label{sec:time-dep-conpar}
+\begin{sloppypar}
+With {\tt BCCON(is,ib)=8} the total particle flux of species {\tt is}
+through boundary {\tt ib} is prescribed by {\tt CONPAR(is,ib,1)}, in
+particles/s. The ORNL-only boundary namelist switch
+{\tt CONPAR\_TIME\_DEP(is,ib)}, default false, makes that flux a function
+of time. The time is the absolute B2.5 simulation time in seconds,
+including the restart time, and the flux of a time step is the value at
+the start of that step. The value of {\tt CONPAR(is,ib,1)} in the
+namelist is not used.
+\end{sloppypar}
+
+\begin{sloppypar}
+There are two ways to give the time dependence:
+\begin{itemize}
+\item {\bf Analytic function.} Set {\tt CONPAR\_TIME\_DEP\_FUNC(is,ib)}
+  true, choose the function with {\tt CONPAR\_TIME\_DEP\_CASE(is,ib)}, and
+  give its parameters in {\tt CONPAR\_TIME\_DEP\_PARAM(1:5,is,ib)}. The
+  cases and the order of the parameters are those of the puff functions
+  in Table~\ref{tab:time-dep-puff}, with one difference: the triangle
+  (case 5) has no time shift and starts at its minimum. It is offset $-$
+  amplitude at $t=0$, rises to offset $+$ amplitude after half a period,
+  and returns. The puff triangle starts at the offset instead.
+\item {\bf Table.} Leave {\tt CONPAR\_TIME\_DEP\_FUNC(is,ib)} false. Give
+  the number of points, at most 100, in
+  {\tt CONPAR\_TIME\_DEP\_NDATA(is,ib)}, strictly increasing times in
+  {\tt CONPAR\_TIME\_DEP\_DATA(:,1,is,ib)} and fluxes in
+  {\tt CONPAR\_TIME\_DEP\_DATA(:,2,is,ib)}. The flux is interpolated
+  linearly between points. Before the first time it holds the first
+  value, and after the last time the last value.
+\end{itemize}
+\end{sloppypar}
+
+The run stops at start-up if the switch is set for a species whose
+{\tt BCCON} is not 8, if the case number is outside 0 to 5, if a step
+duration or period is not positive, or if the table is empty or its
+times do not increase.
+
+The {\tt b2yt} converter keeps these settings, also when it converts a
+case to a new mesh: the flux is a total over the boundary, and the species
+and boundary numbers stay the same. It stops if they are in use and the
+species set changes, because the species numbers would no longer apply.
+
 \section{Averaging scheme}
 \label{sec:B2Eirene:averaging}\index{Averaging}\index{b2faveri}\index{b2favere}\index{b2fstate}\index{b2fstati}
 
@@ -21384,7 +21428,7 @@ number of extra isolating cells
 \end{description}
 
 The current default settings of {\tt b2mod\_dimensions.F}, which allow for a
-128~$\times$~36 DN geometry case including species H, D, T, He, Be and C, are:
+251~$\times$~76 DN geometry case including species H, D, T, He, Be and C, are:
 \VerbatimInput[fontsize=\footnotesize]{b2mod_dimensions.F}
 
 \section{Making movies}
